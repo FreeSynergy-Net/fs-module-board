@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (board-gaps)
+
+- Lane lists of the axes `state`, `assignee`, `lane` (and `column`) as `rows` (`lanes:<axis>[:<board>]`), moved from the planning module.
+- `--sample`: the sample board, read only, on `board-sample.sock`, over the tasks of `fs-modules-planning --sample`.
+
 ## Unreleased (board-cards)
 
 - Card source `Task` (tasks of the planning module, read for the asker) and column source `list`; a card is kind + id as its source gives it.
