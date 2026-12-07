@@ -9,3 +9,8 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-board"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
+
+# fs-rpc 0.5 (the seat of a run) is not in the registry yet: pinned by commit until the bundle is published. No tag of the board
+# while this block is here.
+[patch.freesynergy]
+fs-rpc = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "a584db2016fb4ac647b3120f72db2e092a663c10" }
