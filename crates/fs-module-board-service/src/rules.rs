@@ -1,13 +1,63 @@
-//! The rights of the board module, for `fs_rpc::Guarded`.
+//! The rights of the board module: who may see, edit and move.
 //!
-//! Pattern: Strategy (`RightsRules`). Only what the planning module had is here: `board.delete` is for the owner of the store.
-//! Everything else is allowed; only the owner reaches the socket. The real rules (owner edits, others see what they may)
-//! replace this object (B-6), not the wrapper.
+//! Pattern: Strategy (`RightsRules`) over a table of profiles — a profile is a name and the list of what it may do; the code
+//! only reads that list. The owner of the store edits and moves. A bot of the owner sees the board and the references, never a
+//! field of a card. Everybody else may nothing: no way to share a board exists yet, and without a grant there is none.
+//! The same object answers the form (`fs_rpc::Guarded`) and the contract `board.capnp` (`boards.rs`). Moving the profiles into
+//! the profile store of the settings module is open.
 
-use fs_interfaces::module::{Ask, Context, HiddenReason, RightsRules, Verdict};
+use fs_interfaces::module::{Actor, Ask, Context, HiddenReason, RightsRules, Verdict};
 use fs_types::PersonRef;
 
-/// Delete for the owner only; allow the rest; hide nothing.
+/// The fields of a record that are the board's own data. Every other field belongs to a card and its owner module.
+pub(crate) const BOARD_FIELDS: [&str; 8] = [
+    "board",
+    "column",
+    "column-label",
+    "column-limit",
+    "card",
+    "index",
+    "label",
+    "order",
+];
+
+/// What can be done with a board.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Act {
+    /// The board, its columns, the references of its cards and its changes.
+    See,
+    /// The fields of the cards.
+    Fields,
+    /// The board and its columns, taking a change back.
+    Edit,
+    /// The places of the cards.
+    Move,
+}
+
+/// What one sort of asker may do.
+struct Profile {
+    may: &'static [Act],
+}
+
+/// The owner of the store, as a person.
+const OWNER: Profile = Profile {
+    may: &[Act::See, Act::Fields, Act::Edit, Act::Move],
+};
+/// A bot that acts for the owner.
+const OWNER_BOT: Profile = Profile { may: &[Act::See] };
+/// Anybody else.
+const STRANGER: Profile = Profile { may: &[] };
+
+/// What a command needs. The ONE place: a key that is not listed here changes a board.
+fn act_of(command: &str) -> Act {
+    match command {
+        fs_rpc::READ_COMMAND | fs_rpc::WATCH_COMMAND => Act::See,
+        "card.move" => Act::Move,
+        _ => Act::Edit,
+    }
+}
+
+/// The rules for the boards of one store.
 pub struct BoardRules {
     owner: PersonRef,
 }
@@ -18,17 +68,39 @@ impl BoardRules {
     pub fn new(owner: PersonRef) -> Self {
         Self { owner }
     }
+
+    fn profile(&self, who: &Context) -> &'static Profile {
+        if who.person != self.owner {
+            return &STRANGER;
+        }
+        // an actor this code does not know is not proven a person
+        if who.actor == Actor::Person {
+            &OWNER
+        } else {
+            &OWNER_BOT
+        }
+    }
+
+    pub(crate) fn allows(&self, who: &Context, act: Act) -> bool {
+        self.profile(who).may.contains(&act)
+    }
 }
 
 impl RightsRules for BoardRules {
     fn may(&self, ask: &Ask<'_>) -> Verdict {
-        if ask.command == "board.delete" && ask.who.person != self.owner {
-            return Verdict::deny("not-owner");
+        if self.allows(ask.who, act_of(ask.command)) {
+            Verdict::Allow
+        } else {
+            Verdict::deny("not-owner")
         }
-        Verdict::Allow
     }
 
-    fn hidden(&self, _who: &Context, _record: &str, _field: &str) -> Option<HiddenReason> {
-        None
+    fn hidden(&self, who: &Context, _record: &str, field: &str) -> Option<HiddenReason> {
+        let own = BOARD_FIELDS.contains(&field) && self.allows(who, Act::See);
+        (!own && !self.allows(who, Act::Fields)).then_some(HiddenReason::NoRight)
     }
 }
+
+#[cfg(test)]
+#[path = "rules_tests.rs"]
+mod tests;
