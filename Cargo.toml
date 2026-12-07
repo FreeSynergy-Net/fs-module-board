@@ -10,7 +10,14 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
 
-# fs-rpc 0.5 (the seat of a run) is not in the registry yet: pinned by commit until the bundle is published. No tag of the board
-# while this block is here.
+# fs-rpc 0.5 (the seat of a run) and the modules built on it are not in the registry yet: pinned by commit until the bundle is
+# published. The service uses the planning client and the person client, the tests also the planning service; its own crates are
+# pinned at the same commit so the tree holds one of each. No tag of the board while this block is here.
 [patch.freesynergy]
 fs-rpc = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "a584db2016fb4ac647b3120f72db2e092a663c10" }
+fs-modules-planning = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "390e0e6c242c5959187b93cafaad784f6a0a376b" }
+fs-modules-planning-client = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "390e0e6c242c5959187b93cafaad784f6a0a376b" }
+fs-tasks-core = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "390e0e6c242c5959187b93cafaad784f6a0a376b" }
+fs-tasks-sample = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "390e0e6c242c5959187b93cafaad784f6a0a376b" }
+fs-person-service = { git = "https://github.com/FreeSynergy-Net/fs-module-person", rev = "8083d3a4c8ed5f149c935e856e1c11ea62cb912d" }
+fs-person = { git = "https://github.com/FreeSynergy-Net/fs-module-person", rev = "8083d3a4c8ed5f149c935e856e1c11ea62cb912d" }
