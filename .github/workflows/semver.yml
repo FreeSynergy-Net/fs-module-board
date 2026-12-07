@@ -1,7 +1,6 @@
 # Early signal before the entry in the registry (ADR 0093): the gate is ONE implementation in fs-tool-release
 # (actions/semver-baseline): baseline = ALWAYS the newest version of the package in the registry `freesynergy`, never a git tag.
 # No version in the registry yet = green, the log says "no baseline: first registry version". `version` is the NEW version.
-# `fs-rank` is not listed: the registry still takes it from fs-modules-planning.
 name: semver
 on:
   push:

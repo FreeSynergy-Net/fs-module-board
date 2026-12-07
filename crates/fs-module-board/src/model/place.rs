@@ -1,18 +1,18 @@
 //! The hand order of the cards of a board: one place per card (column and rank key), never a list per column.
 //!
 //! Pattern: Value object + pure functions over `Board`. A place is a field of the board (a card = one field), so two people who move
-//! different cards merge field by field. The key is text made by `fs-rank` (fractional index): a card put between two neighbours gets
+//! different cards merge field by field. The key is text made by `fs-lib-rank` (fractional index): a card put between two neighbours gets
 //! a key between theirs and no other card is written. Reading sorts by `(key, id)`; two equal keys are decided by the id, there is
 //! no renumbering. The cards that were never placed stand after the placed ones, by their `value` (see `Board::layout`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fs_rank::Key;
+use fs_lib_rank::Key;
 use serde::{Deserialize, Serialize};
 
 use super::{Board, Layout};
 
-/// Where one card stands: its column and its rank key (text form of `fs_rank::Key`).
+/// Where one card stands: its column and its rank key (text form of `fs_lib_rank::Key`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
     /// The column id.

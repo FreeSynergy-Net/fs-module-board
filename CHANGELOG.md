@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (lib-rank)
+
+- The local crate `fs-rank` is removed: the hand order comes from `fs-lib-rank` 0.1.0 (registry `freesynergy`, same code, same stored text form of the keys, same `fracindex` pin). No change of behaviour. The pinned planning commit still brings its own `fs-rank` into the lock until that pin moves. Written with AI help (Claude Sonnet 5.5, worker).
+
 ## Unreleased (board-door)
 
 - Security: every method of the contract `board.capnp` now asks the profile of the connection (`fs_rpc::Ports::clears`) before the rights of the board and the store, on the one seat it shares with the form. A bot without a run gets nothing at either door. `editColumns` that adds a column asks `column.create`.
