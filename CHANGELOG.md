@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (board-package)
+
+- Package: `release.yml` (RPM `fs-module-board` and Windows MSI on a version tag), `windows.yml`, `semver.yml`, CI pinned to fs-tool-release `2a63db92`. Written with AI help (Claude Sonnet 5.5, worker).
+
 ## Unreleased (board-cards)
 
 - Card source `Task` (tasks of the planning module, read for the asker) and column source `list`; a card is kind + id as its source gives it.
