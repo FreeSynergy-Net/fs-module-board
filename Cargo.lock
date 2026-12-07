@@ -48,6 +48,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ahash"
+version = "0.8.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "df3ca8d1551af9c10613a1d38022524dc2ea76206f87b36e9d273bbe8e3e8d05"
+dependencies = [
+ "cfg-if",
+ "getrandom 0.4.3",
+ "once_cell",
+ "serde",
+ "version_check",
+ "zerocopy",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -292,12 +306,52 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
+name = "calcard-next"
+version = "3.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "102aeeccb571c36325fc6e6d2f0707a9433922f3d323b4707d081f77a37c23e9"
+dependencies = [
+ "ahash",
+ "encodify",
+ "encoding_rs",
+ "hashify 0.3.2",
+ "jiff",
+ "jmap-tools",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
 name = "capnp"
 version = "0.27.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98216f4102645406ce4dbb0d2b3511cae502537885bae5662812ccc1fe6b04e7"
 dependencies = [
  "embedded-io",
+]
+
+[[package]]
+name = "capnp-futures"
+version = "0.27.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3be9d2c64fef701b779960748be8c9d659bcecc6e01ecdd9e636c1d9584690cf"
+dependencies = [
+ "capnp",
+ "futures-channel",
+ "futures-util",
+]
+
+[[package]]
+name = "capnp-rpc"
+version = "0.27.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78cc13745b71c62d9756537969000a394d559a55794e123f5fb955813d748d44"
+dependencies = [
+ "capnp",
+ "capnp-futures",
+ "futures",
 ]
 
 [[package]]
@@ -403,6 +457,12 @@ name = "core-foundation-sys"
 version = "0.8.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
+
+[[package]]
+name = "core_detect"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
 name = "cpufeatures"
@@ -525,6 +585,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9eb1aa714776b75c7e67e1da744b81a129b3ff919c8712b5e1b32252c1f07cc7"
 
 [[package]]
+name = "encodify"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ab7f638cb35e10aa08efd439d11ddcbeef7d52dd987c4956a6ff2cc1061020f3"
+dependencies = [
+ "memchr",
+ "simdutf8",
+]
+
+[[package]]
+name = "encoding_rs"
+version = "0.8.44"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "89253175e704ab869b04f9db224d38630e0211a53841a79181deae0889e169f5"
+dependencies = [
+ "cfg-if",
+ "core_detect",
+ "multiversion_no_op",
+ "rustversion",
+ "scopeguard",
+ "simdutf8",
+]
+
+[[package]]
 name = "env_filter"
 version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -600,15 +684,134 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-interfaces"
+version = "0.5.4"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+dependencies = [
+ "capnp",
+ "fs-kernel-registry",
+ "fs-types",
+ "semver",
+]
+
+[[package]]
+name = "fs-jscalendar"
+version = "0.1.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "7c6a746471d66ac72b6771b0c727e0698b56740732652fb7ae5cc4bd7ad87ca7"
+dependencies = [
+ "calcard-next",
+ "chrono",
+ "fs-types",
+ "jiff",
+ "jiff-tzdb",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "fs-kernel-registry"
+version = "0.5.4"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+
+[[package]]
+name = "fs-lib-jscontact"
+version = "0.1.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "11d0e13780537ff47b6a013598cf0594a6710bfb1a3f689c263aba1a6d3e8be3"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "fs-module"
+version = "0.5.4"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+dependencies = [
+ "capnp",
+ "capnp-rpc",
+ "fs-interfaces",
+ "fs-jscalendar",
+ "fs-types",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "fs-module-board"
 version = "0.1.0"
 dependencies = [
  "async-trait",
  "fs-objects",
- "fs-rank",
+ "fs-rank 0.3.0",
  "serde",
  "serde_json",
  "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "fs-module-board-service"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "capnp",
+ "capnp-rpc",
+ "fs-interfaces",
+ "fs-jscalendar",
+ "fs-module",
+ "fs-module-board",
+ "fs-modules-planning",
+ "fs-modules-planning-client",
+ "fs-objects",
+ "fs-person-service",
+ "fs-rpc",
+ "fs-tasks-core",
+ "fs-types",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "fs-modules-planning"
+version = "0.3.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "1c365bab5d2f6bd4982f012af15c9ad2016c4f1486b8ee56c7230725e1d582b7"
+dependencies = [
+ "capnp",
+ "capnp-rpc",
+ "fs-interfaces",
+ "fs-modules-planning-client",
+ "fs-objects",
+ "fs-person-service",
+ "fs-rpc",
+ "fs-tasks-core",
+ "fs-tasks-sample",
+ "fs-types",
+ "serde_json",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "fs-modules-planning-client"
+version = "0.3.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "59e700006387dfcf280b27903f2518bb447191b41551e72b18ada1339875df9c"
+dependencies = [
+ "capnp",
+ "capnp-rpc",
+ "fs-interfaces",
+ "fs-jscalendar",
+ "fs-rpc",
+ "serde_json",
  "tokio",
 ]
 
@@ -646,11 +849,126 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-person"
+version = "0.3.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "cf74232751d45c46baaf64e55b6f0d1b85c9f5d7e9851b07fbd6a335b16de229"
+dependencies = [
+ "async-trait",
+ "capnp",
+ "fs-interfaces",
+ "fs-lib-jscontact",
+ "fs-objects",
+ "fs-person-directory",
+ "fs-types",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "fs-person-directory"
+version = "0.5.2"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "a8830fca3b5fc0a876842a94b0396f5d2d3b655ea1fda63cfc2b106f5aa19953"
+dependencies = [
+ "async-trait",
+ "fs-types",
+]
+
+[[package]]
+name = "fs-person-service"
+version = "0.3.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "25bb3c65cf67fae8d27fad7614cc690d5597bfb72f14fe20c8d2194e4b91d388"
+dependencies = [
+ "capnp",
+ "capnp-rpc",
+ "fs-interfaces",
+ "fs-objects",
+ "fs-person",
+ "fs-rpc",
+ "fs-types",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "fs-rank"
 version = "0.3.0"
 dependencies = [
  "fracindex",
  "thiserror",
+]
+
+[[package]]
+name = "fs-rank"
+version = "0.3.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "8d993b0fa6b66d5b2036ae9e8a3d70939a866831f7f996724793e26d8fab42e8"
+dependencies = [
+ "fracindex",
+ "thiserror",
+]
+
+[[package]]
+name = "fs-rpc"
+version = "0.4.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "88323b2ea5312ec8eb23416327c54b9a8d2def6081facbb63f41bac1b9ed7520"
+dependencies = [
+ "capnp",
+ "capnp-rpc",
+ "chrono",
+ "fs-interfaces",
+ "fs-objects",
+ "fs-trusted-path",
+ "fs-types",
+ "futures",
+ "rustix 1.1.6",
+ "tokio",
+ "tokio-util",
+ "uuid",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "fs-tasks-core"
+version = "0.3.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "463b0bca720b7192f15f8521c408a461affba9289dabe7a278d44c6a49a54876"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "fs-interfaces",
+ "fs-jscalendar",
+ "fs-objects",
+ "fs-rank 0.3.0 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "fs-tasks-sample"
+version = "0.3.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "4ca07f8f8684ee8dd123029f7e7d72215fd300c38b4b5ea09e8318102b6913bf"
+dependencies = [
+ "chrono",
+ "fs-person-directory",
+ "fs-tasks-core",
+ "fs-types",
+]
+
+[[package]]
+name = "fs-trusted-path"
+version = "0.4.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "72966c1f0f2c21ce827799b0edc0194027cd0cf954b55e01b138ce8a2aa8a73f"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -681,10 +999,69 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6d5a32815ae3f33302d95fdcb2ce17862f8c65363dcfd29360480ba1001fc9c"
 
 [[package]]
+name = "futures"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a31d2a3fbaaeb2af2368bbdd904aa8e812d3c04a1ee10d3171f52d556e5d0a3"
+dependencies = [
+ "futures-channel",
+ "futures-core",
+ "futures-executor",
+ "futures-io",
+ "futures-sink",
+ "futures-task",
+ "futures-util",
+]
+
+[[package]]
+name = "futures-channel"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1f9e3d69d39e4862ffed03ed071a76f9a13ba1d9109d355b0f0aa6b15e393c4"
+dependencies = [
+ "futures-core",
+ "futures-sink",
+]
+
+[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+
+[[package]]
+name = "futures-executor"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "031b47cf1a3c6cc8bc2fc76cd437f521619387907d469316e7c0bc278f1f5432"
+dependencies = [
+ "futures-core",
+ "futures-task",
+ "futures-util",
+]
+
+[[package]]
+name = "futures-io"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
+
+[[package]]
+name = "futures-macro"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9fb9654ba8355388abeb8dcb4fc62f511300867002afc858860463bdd9fe0c44"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "futures-sink"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
 
 [[package]]
 name = "futures-task"
@@ -698,8 +1075,13 @@ version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
 dependencies = [
+ "futures-channel",
  "futures-core",
+ "futures-io",
+ "futures-macro",
+ "futures-sink",
  "futures-task",
+ "memchr",
  "pin-project-lite",
  "slab",
 ]
@@ -812,6 +1194,29 @@ name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+
+[[package]]
+name = "hashify"
+version = "0.2.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd1246c0e5493286aeb2dde35b1f4eb9c4ce00e628641210a5e553fc001a1f26"
+dependencies = [
+ "indexmap",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "hashify"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "04a037b1848eada162d6534c206770180e6bfc0eaa97292250c3e7179d8b1f73"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
 
 [[package]]
 name = "heck"
@@ -1133,10 +1538,68 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "jiff"
+version = "0.2.46"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "175dc66334db3b9ab9985bf8b61cfed50dc16d20964bb47f9e479adcae984a7f"
+dependencies = [
+ "jiff-core",
+ "jiff-static",
+ "jiff-tzdb",
+ "jiff-tzdb-platform",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "jiff-core"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e599b80292e597019b8b3e392de3f4bea2959ddfb8c7dff60e035e9e311a2c1b"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "jiff-static"
+version = "0.2.46"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c7b1af7547d47354bc438d797e3854601bde8f8d185780c5ba4ab27afa54f1ba"
+dependencies = [
+ "jiff-core",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "jiff-tzdb"
 version = "0.1.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0980fca2cc272465bd60e82397607ba9f33add9e48defd77923301bbd03808f2"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8"
+dependencies = [
+ "jiff-tzdb",
+]
+
+[[package]]
+name = "jmap-tools"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5bdcd368dcd58a5efaac10c142fb8cddb4d2949af1297b624df3ff0db4cbff54"
+dependencies = [
+ "hashify 0.2.9",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "js-sys"
@@ -1313,6 +1776,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "multiversion_no_op"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
+
+[[package]]
 name = "nom"
 version = "7.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1460,6 +1929,21 @@ dependencies = [
  "cpufeatures 0.2.17",
  "opaque-debug",
  "universal-hash",
+]
+
+[[package]]
+name = "portable-atomic"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+
+[[package]]
+name = "portable-atomic-util"
+version = "0.2.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
+dependencies = [
+ "portable-atomic",
 ]
 
 [[package]]
@@ -2187,6 +2671,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "tokio-util"
+version = "0.7.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e464cf451ba96ebfc6f9b6542f17ee8b8956e33f1e40d9690624e59d7a7f8a4b"
+dependencies = [
+ "bytes",
+ "futures-core",
+ "futures-io",
+ "futures-sink",
+ "futures-util",
+ "pin-project-lite",
+ "tokio",
 ]
 
 [[package]]
