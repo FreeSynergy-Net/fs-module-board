@@ -9,6 +9,7 @@ use fs_module_board::{BoardRepo, Boards};
 use fs_rpc::run_to_end;
 
 use crate::args::{Pairs, check_uid, take, text_args};
+use crate::cards::standard_columns;
 use crate::commands::{AT_BOARD, AT_BOARDS, Asker, BoardCommand, Done, Ran, board_named};
 use crate::core_conv::problem_of;
 use crate::errors::{BAD_ARGS, Failure, INTERNAL, REJECTED, boxed, to_problem};
@@ -52,10 +53,10 @@ impl BoardCommand for CreateBoard {
         };
         let rejected = |why: String| boxed(REJECTED, why, 422);
         let source = source::one(vec![source]).map_err(rejected)?;
-        source::standard_columns(&source).map_err(rejected)?;
+        let columns = standard_columns(&source).map_err(rejected)?;
         let checked = asker.cards.check(asker.who, &source).await;
         checked.map_err(problem_of)?;
-        let mut board = Board::standard(name.trim());
+        let mut board = Board::new(name.trim(), columns);
         board.sources = vec![source];
         let repo = repo.clone();
         let (id, done) = run_to_end(async move { repo.board_add(board).await })

@@ -88,17 +88,12 @@ pub struct Layout {
 }
 
 impl Board {
-    /// The usual four columns: to do, in progress, done, closed (failed and cancelled).
-    pub fn standard(name: &str) -> Self {
+    /// A board without sources, places and lanes.
+    pub fn new(name: &str, columns: Vec<Column>) -> Self {
         Self {
             name: name.into(),
             sources: Vec::new(),
-            columns: vec![
-                Column::new("todo", "To do", &["needs-action"]),
-                Column::new("doing", "In progress", &["in-process"]),
-                Column::new("done", "Done", &["completed"]),
-                Column::new("closed", "Closed", &["failed", "cancelled"]),
-            ],
+            columns,
             place: BTreeMap::new(),
             lanes: BTreeMap::new(),
         }

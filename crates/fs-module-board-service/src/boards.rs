@@ -15,7 +15,7 @@ use fs_module_board::{BoardEntry, BoardRepo, Boards, Error, Revision};
 use fs_objects::ObjectId;
 use fs_rpc::run_to_end;
 
-use crate::cards::{Cards, Seen};
+use crate::cards::{Cards, Seen, standard_columns};
 use crate::errors::{rejected, rpc_error};
 use crate::source::{self, kind_of};
 use crate::wire::{
@@ -84,22 +84,19 @@ impl boards::Server for BoardsImpl {
             .iter()
             .map(read_source)
             .collect::<capnp::Result<_>>()?;
-        let columns: Vec<Column> = p
+        let mut columns: Vec<Column> = p
             .get_columns()?
             .iter()
             .map(read_column)
             .collect::<capnp::Result<_>>()?;
         let source = source::one(sources).map_err(rejected)?;
         if columns.is_empty() {
-            source::standard_columns(&source).map_err(rejected)?;
+            columns = standard_columns(&source).map_err(rejected)?;
         }
         let checked = self.cards.check(self.who()?, &source).await;
         checked.map_err(refusal_error)?;
-        let mut board = Board::standard(name.trim());
+        let mut board = Board::new(name.trim(), columns);
         board.sources = vec![source];
-        if !columns.is_empty() {
-            board.columns = columns;
-        }
         let repo = self.repo.clone();
         let (id, _) = run_to_end(async move { repo.board_add(board).await })
             .await?

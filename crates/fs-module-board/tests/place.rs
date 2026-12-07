@@ -1,5 +1,7 @@
 //! The hand order of the cards: a place per card (column + rank key), neighbours instead of a position number.
 
+mod common;
+
 use std::collections::BTreeMap;
 
 use fs_module_board::model::{Board, Card};
@@ -21,7 +23,7 @@ fn todo(board: &Board, t: &[Card]) -> Vec<String> {
 #[test]
 fn a_card_put_between_two_neighbours_writes_only_its_own_place() {
     let t = tasks(&["a", "b", "c"]);
-    let mut board = Board::standard("x");
+    let mut board = common::standard("x");
     board
         .place_card(&board.layout(&t), "c", "todo", None, Some("a"))
         .unwrap();
@@ -32,7 +34,7 @@ fn a_card_put_between_two_neighbours_writes_only_its_own_place() {
     );
     let before = board.place.clone();
     // c between a and b: a is pinned (it stands before the place), b keeps following its value
-    let mut board = Board::standard("x");
+    let mut board = common::standard("x");
     board
         .place_card(&board.layout(&t), "c", "todo", Some("a"), Some("b"))
         .unwrap();
@@ -55,7 +57,7 @@ fn a_card_put_between_two_neighbours_writes_only_its_own_place() {
 #[test]
 fn after_is_the_anchor_when_the_neighbours_are_no_longer_neighbours() {
     let t = tasks(&["a", "b", "c", "d"]);
-    let mut board = Board::standard("x");
+    let mut board = common::standard("x");
     // after a, before d, but b and c stand between them now: right behind a
     board
         .place_card(&board.layout(&t), "d", "todo", Some("a"), Some("c"))
@@ -80,7 +82,7 @@ fn after_is_the_anchor_when_the_neighbours_are_no_longer_neighbours() {
 #[test]
 fn the_index_counts_among_the_placed_cards_and_a_card_is_in_one_place_only() {
     let t = tasks(&["a", "b", "c"]);
-    let mut board = Board::standard("x");
+    let mut board = common::standard("x");
     board.move_card("a", "todo", None).unwrap();
     board.move_card("b", "todo", None).unwrap();
     board.move_card("c", "todo", Some(0)).unwrap();
@@ -92,7 +94,7 @@ fn the_index_counts_among_the_placed_cards_and_a_card_is_in_one_place_only() {
 
 #[test]
 fn an_order_is_stored_as_places_and_written_back_unchanged() {
-    let mut board = Board::standard("x");
+    let mut board = common::standard("x");
     let order = BTreeMap::from([("todo".to_owned(), vec!["b".to_owned(), "a".to_owned()])]);
     board.set_order(&order).unwrap();
     assert_eq!(board.order(), order);
@@ -112,7 +114,7 @@ fn an_old_board_with_a_list_order_is_read_without_it() {
 
 #[test]
 fn a_card_hidden_from_the_mover_keeps_its_place() {
-    let mut board = Board::standard("b");
+    let mut board = common::standard("b");
     for id in ["a", "hidden", "c"] {
         board.move_card(id, "todo", None).unwrap();
     }

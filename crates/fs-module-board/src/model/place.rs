@@ -19,6 +19,15 @@ pub struct Place {
     pub column: String,
     /// The rank key as text; sorts like the key.
     pub key: String,
+    /// How often this card was moved by hand (0: it was only given the place it already had). A move always raises it, also one
+    /// that changes no position, so the change of a move says which card it is about (`Board::moved_since`).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub moves: u64,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // the signature serde asks for
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 fn key_of(place: &Place) -> Result<Key, String> {
@@ -92,6 +101,7 @@ impl Board {
                 let place = Place {
                     column: column.clone(),
                     key: key.to_text(),
+                    moves: 0,
                 };
                 last = Some(key);
                 self.place.insert(id.clone(), place);
@@ -122,7 +132,7 @@ impl Board {
         index: Option<usize>,
     ) -> Result<(), String> {
         self.check_column(column)?;
-        self.place.remove(id);
+        let moves = self.place.remove(id).map_or(0, |p| p.moves) + 1;
         let cards = self.order().remove(column).unwrap_or_default();
         let at = index.map_or(cards.len(), |i| i.min(cards.len()));
         let key_at = |i: usize| -> Result<Option<Key>, String> {
@@ -136,6 +146,7 @@ impl Board {
             Place {
                 column: column.to_owned(),
                 key,
+                moves,
             },
         );
         Ok(())
@@ -166,7 +177,7 @@ impl Board {
             .unwrap_or_default();
         let at = Self::anchor(&shown, after, before);
         // No other place is removed: `layout` is what ONE asker sees, a card missing in it may be hidden from them.
-        self.place.remove(id);
+        let moves = self.place.remove(id).map_or(0, |p| p.moves) + 1;
         let mut lower: Option<Key> = None;
         for card in &shown[..at] {
             let key = if let Some(p) = self.place.get(*card) {
@@ -176,6 +187,7 @@ impl Board {
                 let place = Place {
                     column: column.to_owned(),
                     key: key.to_text(),
+                    moves: 0,
                 };
                 self.place.insert((*card).clone(), place);
                 key
@@ -193,9 +205,22 @@ impl Board {
             Place {
                 column: column.to_owned(),
                 key,
+                moves,
             },
         );
         Ok(())
+    }
+
+    /// The one card that was moved by hand between `before` and `self`; `None` if no card (or more than one) was.
+    pub fn moved_since(&self, before: &Board) -> Option<&String> {
+        let mut moved = self.place.iter().filter(|(id, now)| {
+            let then = before.place.get(*id).map_or(0, |p| p.moves);
+            now.moves > then
+        });
+        match (moved.next(), moved.next()) {
+            (Some((id, _)), None) => Some(id),
+            _ => None,
+        }
     }
 
     fn anchor(shown: &[&String], after: Option<&str>, before: Option<&str>) -> usize {

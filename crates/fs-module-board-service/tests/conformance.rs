@@ -108,20 +108,18 @@ impl FormSourceFixture for Fixture {
             path: "column".into(),
             text: "doing".into(),
         };
-        // The first sample on one record carries the level 2 rules. It is the board `work`, not a card: a repeated
-        // `card.move` that changes nothing cannot be told as a change of the card (every change is one of a board).
         vec![
-            sample(
-                "column.limit",
-                &self.work,
-                vec![a("column", "todo"), a("limit", "7")],
-                Verify::None,
-            ),
             sample(
                 "card.move",
                 "c",
                 vec![a("board", "work"), a("column", "doing")],
                 moved,
+            ),
+            sample(
+                "column.limit",
+                &self.work,
+                vec![a("column", "todo"), a("limit", "7")],
+                Verify::None,
             ),
             sample(
                 "board.create",

@@ -20,7 +20,7 @@ pub(crate) struct Seen {
     pub(crate) undoes: Option<u128>,
 }
 
-/// The record a change is about, as the forms show it: the ONE card whose place changed, else the board.
+/// The record a change is about, as the forms show it: the card that was moved by hand, else the board.
 fn record_of(a: &Activity) -> String {
     let Ok(set) = a.change_set() else {
         return a.object.to_string();
@@ -28,16 +28,10 @@ fn record_of(a: &Activity) -> String {
     let board = |o: Option<fs_objects::StoredObject>| {
         o.and_then(|o| serde_json::from_value::<Board>(o.content).ok())
     };
-    if let (Some(before), Some(after)) = (board(set.before), board(set.after)) {
-        let moved: BTreeSet<&String> = before
-            .place
-            .keys()
-            .chain(after.place.keys())
-            .filter(|id| before.place.get(*id) != after.place.get(*id))
-            .collect();
-        if let (1, Some(card)) = (moved.len(), moved.first()) {
-            return (*card).clone();
-        }
+    if let (Some(before), Some(after)) = (board(set.before), board(set.after))
+        && let Some(card) = after.moved_since(&before)
+    {
+        return card.clone();
     }
     a.object.to_string()
 }

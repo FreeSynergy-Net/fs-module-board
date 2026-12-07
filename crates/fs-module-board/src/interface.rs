@@ -6,7 +6,7 @@ use async_trait::async_trait;
 use fs_objects::{Envelope, ObjectId};
 
 use crate::error::Result;
-use crate::model::{Board, Card, Layout, Source};
+use crate::model::{Board, Card, Column, Layout, Source};
 use crate::revision::Revision;
 
 /// A stored board.
@@ -33,8 +33,13 @@ impl BoardEntry {
 /// Pattern: Repository — stored boards.
 #[async_trait]
 pub trait Boards: Send + Sync {
-    /// `board.create`: a board with the standard columns over `sources`.
-    async fn board_create(&self, name: &str, sources: Vec<Source>) -> Result<BoardEntry>;
+    /// `board.create`: a board with these columns over `sources`.
+    async fn board_create(
+        &self,
+        name: &str,
+        sources: Vec<Source>,
+        columns: Vec<Column>,
+    ) -> Result<BoardEntry>;
     /// `board.open`: the board, if it exists.
     async fn board_get(&self, id: ObjectId) -> Result<Option<BoardEntry>>;
     /// `board.open`: all boards, by name.

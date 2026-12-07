@@ -39,7 +39,7 @@ fn cards(layout: &fs_module_board::model::Layout, column: &str) -> Vec<String> {
 
 #[test]
 fn the_standard_board_puts_a_card_where_its_value_says_and_a_place_wins() {
-    let b = Board::standard("Work");
+    let b = common::standard("Work");
     assert_eq!(b.problem(), None);
     let tasks = |v: &[(&str, &str)]| -> Vec<Card> { v.iter().map(|(u, p)| card(u, p)).collect() };
     let t = tasks(&[
@@ -82,22 +82,23 @@ fn the_standard_board_puts_a_card_where_its_value_says_and_a_place_wins() {
 
 #[test]
 fn a_board_that_is_not_valid_says_why() {
-    let mut b = Board::standard("x");
+    let mut b = common::standard("x");
     b.columns.push(Column::new("todo", "Again", &[]));
     assert!(b.problem().unwrap().contains("twice"));
-    let mut b = Board::standard("x");
+    let mut b = common::standard("x");
     b.columns[0].wip_limit = Some(0);
     assert!(b.problem().is_some());
-    let mut b = Board::standard("x");
+    let mut b = common::standard("x");
     b.place.insert(
         "a".into(),
         Place {
             column: "ghost".into(),
             key: "80".into(),
+            moves: 0,
         },
     );
     assert!(b.problem().unwrap().contains("does not exist"));
-    let mut b = Board::standard("x");
+    let mut b = common::standard("x");
     let twice = BTreeMap::from([
         ("todo".into(), vec!["a".into()]),
         ("done".into(), vec!["a".into()]),
@@ -106,7 +107,7 @@ fn a_board_that_is_not_valid_says_why() {
     assert!(
         Board {
             columns: vec![],
-            ..Board::standard("x")
+            ..common::standard("x")
         }
         .problem()
         .is_some()
@@ -116,8 +117,14 @@ fn a_board_that_is_not_valid_says_why() {
 #[tokio::test]
 async fn boards_are_objects_of_their_own_and_a_card_can_be_on_several() {
     let r = repo().await;
-    let web = r.board_create("Web", vec![source("web")]).await.unwrap();
-    let all = r.board_create("All", Vec::new()).await.unwrap();
+    let web = r
+        .board_create("Web", vec![source("web")], common::columns())
+        .await
+        .unwrap();
+    let all = r
+        .board_create("All", Vec::new(), common::columns())
+        .await
+        .unwrap();
     assert_eq!(
         r.boards()
             .await
@@ -168,7 +175,10 @@ async fn a_full_column_is_reported_and_never_refuses_a_card() {
     let mut now: Vec<Card> = (0..4)
         .map(|i| card(&format!("t{i}"), "in-process"))
         .collect();
-    let b = r.board_create("Limits", Vec::new()).await.unwrap();
+    let b = r
+        .board_create("Limits", Vec::new(), common::columns())
+        .await
+        .unwrap();
     let mut board = b.board.clone();
     board.columns[1].wip_limit = Some(2);
     let b = r.board_edit(b.id, b.revision(), board).await.unwrap();
@@ -197,7 +207,10 @@ async fn a_full_column_is_reported_and_never_refuses_a_card() {
 #[tokio::test]
 async fn editing_a_board_is_compare_and_set_and_refuses_an_invalid_board() {
     let r = repo().await;
-    let b = r.board_create("One", Vec::new()).await.unwrap();
+    let b = r
+        .board_create("One", Vec::new(), common::columns())
+        .await
+        .unwrap();
     let mut changed = b.board.clone();
     changed.name = "Two".into();
     let edited = r
@@ -217,7 +230,7 @@ async fn editing_a_board_is_compare_and_set_and_refuses_an_invalid_board() {
         Err(Error::Rejected(_))
     ));
     assert!(matches!(
-        r.board_create("  ", Vec::new()).await,
+        r.board_create("  ", Vec::new(), common::columns()).await,
         Err(Error::Rejected(_))
     ));
     assert!(
@@ -229,11 +242,11 @@ async fn editing_a_board_is_compare_and_set_and_refuses_an_invalid_board() {
 
 #[test]
 fn a_board_without_lanes_loads_and_lanes_round_trip() {
-    let plain = serde_json::to_value(Board::standard("x")).unwrap();
+    let plain = serde_json::to_value(common::standard("x")).unwrap();
     assert!(plain.get("lanes").is_none(), "empty lanes are not written");
     let b: Board = serde_json::from_value(plain).unwrap();
     assert!(b.lanes.is_empty());
-    let mut with = Board::standard("x");
+    let mut with = common::standard("x");
     with.lanes
         .insert("assignee".into(), vec!["b".into(), "a".into()]);
     let back: Board = serde_json::from_str(&serde_json::to_string(&with).unwrap()).unwrap();

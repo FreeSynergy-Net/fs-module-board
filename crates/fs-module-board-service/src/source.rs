@@ -5,9 +5,6 @@
 
 use fs_module_board::model::{Board, Source};
 
-/// The one kind the provider has standard columns for (JSCalendar `progress` values). Moves to the column source (B-5).
-const STANDARD_COLUMNS_KIND: &str = "Task";
-
 /// The one source of a request; none or several is refused with the reason.
 pub(crate) fn one(mut sources: Vec<Source>) -> Result<Source, String> {
     if sources.len() != 1 {
@@ -21,17 +18,6 @@ pub(crate) fn one(mut sources: Vec<Source>) -> Result<Source, String> {
         return Err("a source needs a `kind` and the field `by` that picks the column".into());
     }
     Ok(source)
-}
-
-/// Whether there are standard columns for the kind of `source`.
-pub(crate) fn standard_columns(source: &Source) -> Result<(), String> {
-    if source.kind == STANDARD_COLUMNS_KIND {
-        return Ok(());
-    }
-    Err(format!(
-        "there are no standard columns for the kind {:?}: name the columns",
-        source.kind
-    ))
 }
 
 /// The kind of the cards of a stored board (empty for a board that has no source).

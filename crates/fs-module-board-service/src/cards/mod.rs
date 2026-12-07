@@ -7,8 +7,10 @@
 mod facts;
 mod list;
 mod registry;
+mod standard;
 mod task;
 
 pub use registry::Cards;
 pub(crate) use registry::Seen;
+pub(crate) use standard::standard_columns;
 pub use task::TaskCards;

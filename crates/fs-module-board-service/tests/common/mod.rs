@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource};
 use fs_interfaces::board_capnp::boards;
+use fs_interfaces::formsource_capnp::form_source;
 use fs_interfaces::module::Value;
 use fs_interfaces::object::{Keyed, ObjectRef, Reply};
 use fs_interfaces::owner::LocalOwner as _;
@@ -139,4 +140,33 @@ pub async fn first_column(contract: &boards::Client, board: [u8; 16]) -> (Vec<St
         .map(|c| c.get_id().unwrap().to_string().unwrap())
         .collect();
     (ids, column.get_over_limit())
+}
+
+/// `invokeIf` without expectation and step: the record of the change that was recorded, or the problem type.
+pub async fn invoke(
+    form: &form_source::Client,
+    command: &str,
+    record: &str,
+    args: &[(&str, &str)],
+) -> Result<String, String> {
+    let mut request = form.invoke_if_request();
+    {
+        let mut p = request.get();
+        p.set_command(command);
+        p.set_record(record);
+        let mut list = p.init_args(u32::try_from(args.len()).unwrap());
+        for (i, (path, text)) in (0u32..).zip(args) {
+            let mut v = list.reborrow().get(i);
+            v.set_path(path);
+            v.set_text(text);
+        }
+    }
+    let answer = request.send().promise.await.unwrap();
+    let a = answer.get().unwrap();
+    if a.get_failed() {
+        let problem = a.get_problem().unwrap();
+        return Err(problem.get_type().unwrap().to_string().unwrap());
+    }
+    let change = a.get_result().unwrap().get_change().unwrap();
+    Ok(change.get_object().unwrap().to_string().unwrap())
 }

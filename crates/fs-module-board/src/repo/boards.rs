@@ -9,7 +9,7 @@ use fs_objects::{Envelope, ObjectId, Order, Outcome, Query, Recorded, StoredObje
 use super::handle::BoardRepo;
 use crate::error::{Error, Result};
 use crate::interface::{BoardEntry, Boards};
-use crate::model::{Board, Card, Layout, Source};
+use crate::model::{Board, Card, Column, Layout, Source};
 use crate::revision::Revision;
 
 /// AS2 type of a stored board: a `Collection` of references; our terms (`sources`, `columns`, `place`) are in the content,
@@ -114,8 +114,13 @@ impl BoardRepo {
 
 #[async_trait]
 impl Boards for BoardRepo {
-    async fn board_create(&self, name: &str, sources: Vec<Source>) -> Result<BoardEntry> {
-        let mut board = Board::standard(name.trim());
+    async fn board_create(
+        &self,
+        name: &str,
+        sources: Vec<Source>,
+        columns: Vec<Column>,
+    ) -> Result<BoardEntry> {
+        let mut board = Board::new(name.trim(), columns);
         board.sources = sources;
         let (id, _) = self.board_add(board).await?;
         read(self.board_object(id).await?.ok_or(Error::NotFound(id))?)
