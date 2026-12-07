@@ -20,7 +20,7 @@ path = "src/main.rs"
 fs-module-board = { path = "../fs-module-board", version = "0.1.0", registry = "freesynergy" }
 # The contract `board.capnp` is not released yet: see the DEV-ONLY `[patch]` of the workspace.
 fs-interfaces = { version = "0.5.4", registry = "freesynergy" }
-fs-rpc = { version = "0.4", registry = "freesynergy" }
+fs-rpc = { version = "0.5", registry = "freesynergy" }
 fs-objects = { version = "0.1.1", registry = "freesynergy" }
 fs-types = { version = "0.1", registry = "freesynergy" }
 # The owner is the person "me" of the module person, asked from its service and never made up.
