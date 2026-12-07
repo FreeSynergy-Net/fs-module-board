@@ -1,0 +1,154 @@
+//! The cards of the kind `Task`, read from the planning module over its contract `tasks.capnp`.
+//!
+//! Pattern: Strategy (`CardSource`) + Proxy. Only `Items.list` is called, nothing is written. The connection of this process has
+//! the rights of the person who runs it, so it answers ONLY that person (the owner of the store) and no bot: for everybody else
+//! there is no card (never the module's own authority). The client crate of the planning module has no call for a page of tasks,
+//! so it gives the socket only.
+
+use std::path::PathBuf;
+
+use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource};
+use fs_interfaces::module::{Actor, Refusal, Value};
+use fs_interfaces::object::{Keyed, ObjectRef, Reply};
+use fs_interfaces::tasks_capnp::tasks;
+use fs_jscalendar::time::{Zone, fmt_utc, parse_local};
+use fs_tasks_core::Task;
+use fs_types::PersonRef;
+
+use super::facts;
+use crate::core_conv::{refusal_of, refusal_of_error};
+use crate::errors::{REJECTED, problem};
+
+const KIND: &str = "Task";
+
+/// The fields a card of this kind can pick its column by.
+const BY: [&str; 2] = ["progress", "priority"];
+
+/// The tasks of the planning service on `socket`, for `owner`.
+pub struct TaskCards {
+    socket: PathBuf,
+    owner: PersonRef,
+}
+
+impl TaskCards {
+    /// `socket`: the planning service of the person `owner`.
+    #[must_use]
+    pub fn new(socket: PathBuf, owner: PersonRef) -> Self {
+        Self { socket, owner }
+    }
+
+    async fn read(&self) -> capnp::Result<Vec<String>> {
+        let connection = fs_rpc::connect::<tasks::Client>(&self.socket)
+            .await
+            .map_err(|e| capnp::Error::failed(format!("the planning module: {e}")))?;
+        let items = connection
+            .client
+            .items_request()
+            .send()
+            .pipeline
+            .get_items();
+        let answer = items.list_request().send().promise.await?;
+        let mut out = Vec::new();
+        for task in answer.get()?.get_page()?.get_items()? {
+            out.push(task.get_jscalendar()?.to_string()?);
+        }
+        Ok(out)
+    }
+}
+
+fn refused(why: &str) -> Refusal {
+    refusal_of(&problem(REJECTED, why, 422))
+}
+
+/// The card of one JSCalendar task with the asked fields; `None` for a text that is no task.
+fn card_of(text: &str, ask: &CardAsk<'_>) -> Option<Card> {
+    let task = Task::from_value(serde_json::from_str(text).ok()?).ok()?;
+    if task.uid.is_empty() {
+        return None;
+    }
+    let mut values = vec![("title", task.title.clone().unwrap_or_default())];
+    // A floating time is read as UTC, as the planning service does.
+    let zone = task.time_zone.as_deref().map_or(Ok(Zone::Utc), Zone::parse);
+    if let (Ok(zone), Some(Ok(due))) = (zone, task.due.as_deref().map(parse_local)) {
+        values.push(("due", fmt_utc(zone.to_utc(due))));
+    }
+    values.extend(
+        task.percent_complete
+            .map(|p| ("percentComplete", p.to_string())),
+    );
+    values.extend(facts::channels(&task));
+    values.extend(facts::of(&task));
+    let by = values
+        .iter()
+        .find(|(name, _)| *name == ask.source.by)
+        .map(|(_, v)| v.clone())
+        .unwrap_or_default();
+    let mut card = Card::new(ObjectRef::new(KIND, &task.uid), &by);
+    card.values = values
+        .iter()
+        .filter(|(name, _)| ask.asked.shows(name))
+        .map(|(name, v)| Value::new(name, v))
+        .collect();
+    Some(card)
+}
+
+impl Keyed for TaskCards {
+    fn key(&self) -> &str {
+        KIND
+    }
+}
+
+impl CardSource for TaskCards {
+    fn cards<'a>(&'a self, ask: CardAsk<'a>) -> Reply<'a, CardPage> {
+        Box::pin(async move {
+            if ask.source.filter.is_some() {
+                return Err(refused("a filter on tasks is not served yet"));
+            }
+            if !BY.contains(&ask.source.by.as_str()) {
+                return Err(refused(
+                    "a board of tasks is arranged by progress or priority",
+                ));
+            }
+            // After the checks of the source: they say the same to everybody and read nothing.
+            if ask.who.actor != Actor::Person || ask.who.person != self.owner {
+                return Ok(CardPage::default());
+            }
+            let texts = self.read().await.map_err(|e| refusal_of_error(&e))?;
+            let cards = texts.iter().filter_map(|t| card_of(t, &ask)).collect();
+            Ok(CardPage::new(cards, ""))
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fs_interfaces::board::Source;
+    use fs_interfaces::module::{Caller, Context};
+    use fs_interfaces::object::{Disclosure, Object as _};
+
+    #[test]
+    fn a_task_becomes_a_card_with_the_asked_fields_only() {
+        let owner = fs_objects::testing::owner();
+        let caller = Caller::Connection {
+            system_id: "1".into(),
+            system_name: None,
+        };
+        let who = Context::from_connection(caller, Actor::Person, owner);
+        let source = Source::new(KIND, "progress");
+        let ask = CardAsk::new(&who, &source).asking(Disclosure::only(["title", "due"]));
+        let mut task = Task::new("write");
+        task.due = Some("2026-12-08T10:00:00".into());
+        task.description = Some("secret".into());
+        let card = card_of(&task.to_value().to_string(), &ask).unwrap();
+        assert_eq!(card.object.id(), task.uid);
+        assert_eq!(card.value, "needs-action");
+        let got: Vec<_> = card
+            .values
+            .iter()
+            .map(|v| (v.path.as_str(), v.text.as_str()))
+            .collect();
+        assert_eq!(got, [("title", "write"), ("due", "2026-12-08T10:00:00Z")]);
+        assert!(card_of("{}", &ask).is_none());
+    }
+}

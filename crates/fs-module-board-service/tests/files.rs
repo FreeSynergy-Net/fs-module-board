@@ -35,6 +35,7 @@ fn the_texts_cover_the_labels_in_both_languages() {
     let mut wanted = BTreeSet::new();
     for c in v["commands"].as_array().unwrap() {
         wanted.extend(c["label"].as_str().map(str::to_owned));
+        wanted.extend(c["question"].as_str().map(str::to_owned));
         for p in c["params"].as_array().unwrap() {
             for key in ["group", "hint", "label"] {
                 wanted.extend(p[key].as_str().map(str::to_owned));

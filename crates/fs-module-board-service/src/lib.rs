@@ -1,7 +1,8 @@
 //! `fs-module-board-service`: the board module as a service — one process per person, the contract `board.capnp` (`Boards`) and
 //! the form `cards-in-columns` on a Unix socket through fs-rpc, over the store of `fs-module-board`.
 //!
-//! The actor of a request is the user of the connection, never a field of a message. No card is read: a card is a reference.
+//! The actor of a request is the user of the connection, never a field of a message. A card is a reference; its fields are read from
+//! the owner module of its kind with the context of the asker (`cards`).
 //!
 //! Pattern: Facade — this file only declares modules and re-exports.
 
@@ -12,6 +13,7 @@
 
 mod args;
 mod boards;
+mod cards;
 mod catalog_file;
 mod changes;
 mod commands;
@@ -33,6 +35,7 @@ mod source;
 mod wait_owner;
 mod wire;
 
+pub use cards::{Cards, TaskCards};
 pub use catalog_file::{read_type_catalog, type_catalog_bytes};
 pub use commands::command_ids;
 pub use core::BoardCore;

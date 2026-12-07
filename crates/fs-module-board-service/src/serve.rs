@@ -6,6 +6,7 @@
 
 use std::ffi::OsString;
 use std::io::{self, Write};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use fs_interfaces::owner::LocalOwner;
@@ -16,6 +17,7 @@ use fs_rpc::{
     run_until_signal_serving,
 };
 
+use crate::cards::{Cards, TaskCards};
 use crate::root::Board;
 use crate::wait_owner::{OWNER_RETRY_EVERY, OWNER_RETRY_FOR, no_me_message, wait_for_owner};
 
@@ -27,7 +29,7 @@ fn data_below() -> String {
     format!("modules/{PROGRAM}")
 }
 
-const USAGE: &str = "fs-module-board-service [serve] [--socket PATH] [--data DIR] [--instance DOMAIN]\nDefaults: $XDG_RUNTIME_DIR/freesynergy/board.sock, $XDG_DATA_HOME/freesynergy/modules/board\nServes the contract board.capnp and the form cards-in-columns; the actor of a request is the user of the connection.\nThe service waits up to 30 s for the person \"me\" of the module person.";
+const USAGE: &str = "fs-module-board-service [serve] [--socket PATH] [--data DIR] [--instance DOMAIN] [--planning PATH]\nDefaults: $XDG_RUNTIME_DIR/freesynergy/board.sock, $XDG_DATA_HOME/freesynergy/modules/board\nServes the contract board.capnp and the form cards-in-columns; the actor of a request is the user of the connection.\nThe service waits up to 30 s for the person \"me\" of the module person.";
 
 /// The words of `serve` with the data folder of this module where none was given; a leading `serve` is dropped.
 fn words(args: impl IntoIterator<Item = OsString>) -> Vec<OsString> {
@@ -42,6 +44,20 @@ fn words(args: impl IntoIterator<Item = OsString>) -> Vec<OsString> {
         args.push(dir.into_os_string());
     }
     args
+}
+
+/// Take `--planning PATH` out of the words; without it the socket of this person.
+fn planning_socket(args: &mut Vec<OsString>) -> Result<PathBuf, &'static str> {
+    if let Some(at) = args.iter().position(|a| a == "--planning") {
+        if at + 1 >= args.len() {
+            return Err("--planning needs the path of the socket");
+        }
+        let path = args.remove(at + 1);
+        args.remove(at);
+        return Ok(path.into());
+    }
+    fs_modules_planning_client::default_socket()
+        .ok_or("no runtime folder for the socket of the planning module: give --planning")
 }
 
 /// Run the server with `args` for the person `owner` names (read once, before anything is bound or opened); the exit code: 0 after a
@@ -70,7 +86,15 @@ pub fn serve_waiting(
     err: &mut dyn Write,
     (every, within): (std::time::Duration, std::time::Duration),
 ) -> i32 {
-    let options = match ServerOptions::parse(PROGRAM, words(args)) {
+    let mut args = words(args);
+    let planning = match planning_socket(&mut args) {
+        Ok(socket) => socket,
+        Err(why) => {
+            let _ = writeln!(err, "fs-module-board-service: {why}");
+            return 2;
+        }
+    };
+    let options = match ServerOptions::parse(PROGRAM, args) {
         Ok(Some(options)) => options,
         Ok(None) => {
             println!("{USAGE}");
@@ -117,7 +141,11 @@ pub fn serve_waiting(
         if let Some(instance) = instance {
             repo = repo.with_instance(instance);
         }
-        let service = Board::new(repo, person, |why| {
+        let cards = Cards::new(vec![Box::new(TaskCards::new(
+            planning,
+            repo.owner().clone(),
+        ))]);
+        let service = Board::new(repo, cards, person, |why| {
             eprintln!(
                 "fs-module-board-service: connection dropped, the system did not say who it is: {why:?}"
             );

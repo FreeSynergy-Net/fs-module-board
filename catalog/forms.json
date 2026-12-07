@@ -7,13 +7,26 @@
       "cards": "Card",
       "column": "column",
       "column-label": "column-label",
-      "title": "card",
+      "title": "title",
       "lane": "board",
       "order": "index",
       "after": "after",
       "before": "before",
       "column-limit": "column-limit",
-      "move": "card.move"
+      "move": "card.move",
+      "facts": [
+        "due",
+        "participants",
+        "keywords"
+      ],
+      "progress": "percentComplete",
+      "description": "description",
+      "color": "color",
+      "estimated": "estimatedDuration",
+      "priority": "priority",
+      "state": "progress",
+      "assignee": "assignee",
+      "time-zone": "timeZone"
     },
     "fields": {
       "column": "text",
@@ -23,7 +36,35 @@
       "board": "text",
       "index": "number",
       "after": "reference",
-      "before": "reference"
+      "before": "reference",
+      "title": "text",
+      "due": "date-time",
+      "percentComplete": "number",
+      "participants": "text",
+      "keywords": "text",
+      "description": "text",
+      "color": "text",
+      "estimatedDuration": "text",
+      "priority": "number",
+      "progress": "text",
+      "assignee": "reference",
+      "timeZone": "text"
+    }
+  },
+  {
+    "name": "rows",
+    "version": "1.0.0",
+    "type": "Lane",
+    "map": {
+      "items": "Lane",
+      "label": "label",
+      "order": "order",
+      "state": "axis"
+    },
+    "fields": {
+      "label": "text",
+      "order": "number",
+      "axis": "text"
     }
   },
   {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (board-cards)
+
+- Card source `Task` (tasks of the planning module, read for the asker) and column source `list`; a card is kind + id as its source gives it.
+- A move or a column edit never removes the place of a card the caller does not see; order, counts and over-limit are per asker.
+- `board.rename`, `board.delete` (owner only) and the columns of a board as `rows` (`lanes:column:<board>`).
+- A stored board is an AS2 `Collection` (no data migration).
+
 ## Unreleased
 
 - Crate `fs-module-board`: the stored board, the hand order and the repository, moved from `fs-tasks-core` (module planning).

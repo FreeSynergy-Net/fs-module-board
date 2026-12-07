@@ -3,18 +3,52 @@
 //! Pattern: Test Fixture.
 #![allow(dead_code)]
 
+use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::Arc;
 
+use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource};
 use fs_interfaces::board_capnp::boards;
+use fs_interfaces::module::Value;
+use fs_interfaces::object::{Keyed, ObjectRef, Reply};
 use fs_interfaces::owner::LocalOwner as _;
 use fs_interfaces::owner::fake::FixedOwner;
 use fs_module_board::BoardRepo;
-use fs_module_board_service::Board;
+use fs_module_board_service::{Board, Cards};
 use fs_objects::{Store, TursoStore};
 use tokio::sync::oneshot;
 
-pub async fn serve(dir: &Path) -> (PathBuf, oneshot::Sender<()>) {
+/// The cards the fake source gives; a test hides one by taking it out.
+pub type Visible = Rc<RefCell<BTreeSet<String>>>;
+
+pub fn visible(ids: &[&str]) -> Visible {
+    Rc::new(RefCell::new(ids.iter().map(ToString::to_string).collect()))
+}
+
+struct Fake(Visible);
+
+impl Keyed for Fake {
+    fn key(&self) -> &'static str {
+        "Task"
+    }
+}
+
+impl CardSource for Fake {
+    fn cards<'a>(&'a self, _ask: CardAsk<'a>) -> Reply<'a, CardPage> {
+        let ids = self.0.borrow().clone();
+        let cards = ids.iter().map(|id| {
+            let mut card = Card::new(ObjectRef::new("Task", id), "needs-action");
+            card.values = vec![Value::new("title", id)];
+            card
+        });
+        let page = CardPage::new(cards.collect(), "");
+        Box::pin(async move { Ok(page) })
+    }
+}
+
+pub async fn serve(dir: &Path, source: Visible) -> (PathBuf, oneshot::Sender<()>) {
     let owner = FixedOwner(fs_objects::testing::owner()).owner().unwrap();
     let person = owner.clone();
     let options = fs_objects::OpenOptions::default().with_owner(owner.clone());
@@ -28,7 +62,8 @@ pub async fn serve(dir: &Path) -> (PathBuf, oneshot::Sender<()>) {
     let (stop, stopped) = oneshot::channel::<()>();
     tokio::task::spawn_local(async move {
         let person_of = move |_: &fs_rpc::Caller| Some(person.clone());
-        let service = Board::new(repo, person_of, |_| {});
+        let cards = Cards::new(vec![Box::new(Fake(source))]);
+        let service = Board::new(repo, cards, person_of, |_| {});
         let _ = fs_rpc::serve_callers(bound, service, async {
             let _ = stopped.await;
         })
@@ -89,4 +124,19 @@ pub async fn board_with(contract: &boards::Client, cards: &[&str]) -> [u8; 16] {
             .unwrap();
     }
     id
+}
+
+/// The card ids of the first column of the layout, and its over-limit mark.
+pub async fn first_column(contract: &boards::Client, board: [u8; 16]) -> (Vec<String>, bool) {
+    let mut layout = contract.layout_request();
+    fs_rpc::write_uuid(layout.get().init_id(), Some(uuid::Uuid::from_bytes(board)));
+    let layout = layout.send().promise.await.unwrap();
+    let columns = layout.get().unwrap().get_layout().unwrap();
+    let column = columns.get_columns().unwrap().get(0);
+    let cards = column.get_cards().unwrap();
+    let ids = cards
+        .iter()
+        .map(|c| c.get_id().unwrap().to_string().unwrap())
+        .collect();
+    (ids, column.get_over_limit())
 }

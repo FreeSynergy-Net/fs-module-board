@@ -153,6 +153,18 @@ impl Board {
 
     /// The layout for these cards (those that are on the board; the caller picked them by source or place).
     pub fn layout(&self, cards_now: &[Card]) -> Layout {
+        self.layout_by(cards_now, &|value| {
+            self.default_column(value).map(|c| c.id.clone())
+        })
+    }
+
+    /// [`Board::layout`] where `column_of` says in which column a card without a place stands (the column source). The counts
+    /// and the over-limit mark are made from `cards_now` only, so they are what the one who was given these cards sees.
+    pub fn layout_by(
+        &self,
+        cards_now: &[Card],
+        column_of: &dyn Fn(&str) -> Option<String>,
+    ) -> Layout {
         let known: BTreeMap<&str, &Card> = cards_now.iter().map(|c| (c.id.as_str(), c)).collect();
         let order = self.order();
         let placed: BTreeSet<&str> = self
@@ -176,10 +188,7 @@ impl Board {
                     cards_now
                         .iter()
                         .filter(|card| !placed.contains(card.id.as_str()))
-                        .filter(|card| {
-                            self.default_column(&card.value)
-                                .is_some_and(|c| c.id == column.id)
-                        })
+                        .filter(|card| column_of(&card.value).as_ref() == Some(&column.id))
                         .map(|card| card.id.clone()),
                 );
                 let over_limit = column.wip_limit.is_some_and(|l| cards.len() > l as usize);

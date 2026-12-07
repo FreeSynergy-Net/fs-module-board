@@ -9,6 +9,11 @@
       "module": "person",
       "required": true,
       "at_least": "0.0.3"
+    },
+    {
+      "module": "planning",
+      "required": false,
+      "at_least": "0.3.0"
     }
   ],
   "commands": [
@@ -51,6 +56,45 @@
         "text": {
           "en": "Create a board over one kind of object (also when there is no board yet). by is the field of that kind whose value picks the column. Standard columns exist for the kind Task only. The answer is the id of the board.",
           "de": "Legt ein Board über eine Art von Objekten an (auch wenn es noch kein Board gibt). by ist das Feld dieser Art, dessen Wert die Spalte bestimmt. Standardspalten gibt es nur für die Art Task. Die Antwort ist die Id des Boards."
+        }
+      }
+    },
+    {
+      "capability": "board.rename",
+      "call": "Boards.rename",
+      "label": "board.cmd.board-rename",
+      "access": "write",
+      "params": [
+        {
+          "path": "name",
+          "type": "text",
+          "required": true,
+          "label": "board.param.name",
+          "group": "board.group.board",
+          "hint": "board.hint.new-name",
+          "order": 1
+        }
+      ],
+      "help": {
+        "topic": "board-board-rename",
+        "text": {
+          "en": "Give a board a new name (record: its id or its name). Columns and cards stay; a change by someone else in between is a conflict, nothing is lost.",
+          "de": "Gibt einem Board einen neuen Namen (record: seine Id oder sein Name). Spalten und Karten bleiben; eine Änderung eines anderen dazwischen ist ein Konflikt, nichts geht verloren."
+        }
+      }
+    },
+    {
+      "capability": "board.delete",
+      "call": "Boards.delete",
+      "label": "board.cmd.board-delete",
+      "access": "delete",
+      "question": "board.ask.board-delete",
+      "params": [],
+      "help": {
+        "topic": "board-board-delete",
+        "text": {
+          "en": "Delete a board (record: its id or its name); the objects of its cards stay. Only the owner of the store may do it, and the host asks first.",
+          "de": "Löscht ein Board (record: seine Id oder sein Name); die Objekte seiner Karten bleiben. Nur der Besitzer des Speichers darf es, und der Host fragt vorher."
         }
       }
     },
@@ -142,7 +186,11 @@
           "label": "board.param.column",
           "group": "board.group.place",
           "hint": "board.hint.column",
-          "order": 2
+          "order": 2,
+          "source": {
+            "form": "rows@1.0.0",
+            "scope": "lanes:column:{board}"
+          }
         },
         {
           "path": "after",

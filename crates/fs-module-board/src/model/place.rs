@@ -45,37 +45,69 @@ impl Board {
         out
     }
 
-    /// Replace the places by this order (a card per column, top to bottom). Unchanged if it is the order already stored, so a client that
-    /// writes back what it read does not rewrite any key.
+    /// [`Board::set_order_seen`] for somebody who sees every card.
     ///
     /// # Errors
-    /// A card is placed more than once.
+    /// A card is placed more than once, or in a column that does not exist.
     pub fn set_order(&mut self, order: &BTreeMap<String, Vec<String>>) -> Result<(), String> {
-        if *order == self.order() {
+        let mut seen: BTreeSet<String> = self.place.keys().cloned().collect();
+        seen.extend(order.values().flatten().cloned());
+        self.set_order_seen(order, &seen)
+    }
+
+    /// Replace the places of the cards in `seen` by this order (a card per column, top to bottom). The place of every other card
+    /// stays; only a column that is gone takes its places with it (the caller decides who may remove a column). Unchanged if it
+    /// is the order already stored, so a client that writes back what it read does not rewrite any key.
+    ///
+    /// # Errors
+    /// A card is placed more than once, is not in `seen`, or stands in a column that does not exist.
+    pub fn set_order_seen(
+        &mut self,
+        order: &BTreeMap<String, Vec<String>>,
+        seen: &BTreeSet<String>,
+    ) -> Result<(), String> {
+        let mut twice = BTreeSet::new();
+        for (column, cards) in order {
+            self.check_column(column)?;
+            for id in cards {
+                if !twice.insert(id.as_str()) {
+                    return Err(format!("the card {id:?} is placed more than once"));
+                }
+                if !seen.contains(id) {
+                    return Err(format!("no card {id:?}"));
+                }
+            }
+        }
+        let columns = &self.columns;
+        self.place
+            .retain(|_, p| columns.iter().any(|c| c.id == p.column));
+        if *order == self.order_of(seen) {
             return Ok(());
         }
-        let mut seen = BTreeSet::new();
-        let mut place = BTreeMap::new();
+        self.place.retain(|id, _| !seen.contains(id));
         for (column, cards) in order {
             let mut last: Option<Key> = None;
             for id in cards {
-                if !seen.insert(id.as_str()) {
-                    return Err(format!("the card {id:?} is placed more than once"));
-                }
                 let key = last.as_ref().map_or_else(Key::first, Key::after);
-                let text = key.to_text();
+                let place = Place {
+                    column: column.clone(),
+                    key: key.to_text(),
+                };
                 last = Some(key);
-                place.insert(
-                    id.clone(),
-                    Place {
-                        column: column.clone(),
-                        key: text,
-                    },
-                );
+                self.place.insert(id.clone(), place);
             }
         }
-        self.place = place;
         Ok(())
+    }
+
+    /// [`Board::order`] with the cards in `seen` only; a column without one of them is left out.
+    pub fn order_of(&self, seen: &BTreeSet<String>) -> BTreeMap<String, Vec<String>> {
+        let mut order = self.order();
+        for cards in order.values_mut() {
+            cards.retain(|id| seen.contains(id));
+        }
+        order.retain(|_, cards| !cards.is_empty());
+        order
     }
 
     /// Put the card `id` into `column` at `index` among the cards PLACED in that column (end if `None` or too large), taking it out of
@@ -133,8 +165,7 @@ impl Board {
             .map(|c| c.cards.iter().filter(|u| *u != id).collect())
             .unwrap_or_default();
         let at = Self::anchor(&shown, after, before);
-        self.place
-            .retain(|u, _| u == id || layout.columns.iter().any(|c| c.cards.contains(u)));
+        // No other place is removed: `layout` is what ONE asker sees, a card missing in it may be hidden from them.
         self.place.remove(id);
         let mut lower: Option<Key> = None;
         for card in &shown[..at] {

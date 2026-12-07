@@ -23,8 +23,9 @@ use fs_objects::{ActivityId, Origin};
 use tokio::task::JoinHandle;
 
 use crate::args::{Pairs, parse_expect, parse_step};
+use crate::cards::Cards;
 use crate::changes::{Reverted, changes_page, revert_of, scopes_of, seen, seen_of_head};
-use crate::commands::{Ran, board_named, command};
+use crate::commands::{Asker, Ran, board_named, command};
 use crate::core_conv::{applied, change_ref, clash, refusal_of, refusal_of_error};
 use crate::errors::{
     UNKNOWN_CHANGE, UNKNOWN_COMMAND, UNKNOWN_FORM, UNSUPPORTED, problem, rpc_error,
@@ -39,17 +40,19 @@ use crate::rules::BoardRules;
 pub struct BoardCore {
     repo: BoardRepo,
     rules: BoardRules,
+    cards: Rc<Cards>,
     broke: RefCell<Option<Rc<FeedBreak>>>,
     feeds: RefCell<Vec<JoinHandle<()>>>,
 }
 
 impl BoardCore {
-    /// The module over `repo` (its owner is the owner of the store).
+    /// The module over `repo` (its owner is the owner of the store) with the card sources `cards`.
     #[must_use]
-    pub fn new(repo: BoardRepo) -> Self {
+    pub fn new(repo: BoardRepo, cards: Rc<Cards>) -> Self {
         Self {
+            rules: BoardRules::new(repo.owner().clone()),
             repo,
-            rules: BoardRules,
+            cards,
             broke: RefCell::default(),
             feeds: RefCell::default(),
         }
@@ -107,7 +110,11 @@ impl ModuleCore for BoardCore {
     async fn page(&self, cx: &Context, q: PageQuery) -> Result<Page, Refusal> {
         let repo = self.handle(cx, None, &[])?;
         let skip = offset_of(q.cursor.as_bytes()).map_err(|e| refusal_of_error(&e))?;
-        let data = page_data(&repo, &q.form, &q.scope, skip, q.limit)
+        let asker = Asker {
+            cards: &self.cards,
+            who: cx,
+        };
+        let data = page_data(&repo, asker, &q.form, &q.scope, skip, q.limit)
             .await
             .map_err(|e| refusal_of_error(&e))?;
         let mut page = Page::default();
@@ -153,7 +160,11 @@ impl ModuleCore for BoardCore {
         let args = pairs(&c.args);
         let args: &Pairs = &args;
         let record = c.record.unwrap_or_default();
-        match handler.run(&repo, &record, args, expect).await {
+        let asker = Asker {
+            cards: &self.cards,
+            who: cx,
+        };
+        match handler.run(&repo, asker, &record, args, expect).await {
             Ok(Ran::Done(done)) => {
                 let head = seen_of_head(&repo, done.head.as_deref()).await;
                 Ok(applied(&done, &head))
@@ -243,7 +254,7 @@ impl ModuleCore for BoardCore {
             return Ok(String::new());
         }
         // `boards` is the scope of the board list, not one board
-        if scope == crate::pages::BOARDS {
+        if scope == crate::pages::BOARDS || scope.starts_with(crate::pages::COLUMNS) {
             return Ok(String::new());
         }
         let repo = self.handle(cx, None, &[])?;

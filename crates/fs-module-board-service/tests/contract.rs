@@ -13,7 +13,8 @@ async fn sources_limits_and_kinds() {
     let dir = tempfile::Builder::new().prefix("fs").tempdir().unwrap();
     LocalSet::new()
         .run_until(async {
-            let (socket, _stop) = common::serve(dir.path()).await;
+            let source = common::visible(&["a", "b"]);
+            let (socket, _stop) = common::serve(dir.path(), source).await;
             let contract = fs_rpc::connect::<boards::Client>(&socket).await.unwrap();
             let contract = &contract.client;
             for kinds in [&[][..], &["Task", "Event"][..]] {

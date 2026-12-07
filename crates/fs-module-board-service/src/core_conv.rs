@@ -27,6 +27,13 @@ pub(crate) fn refusal_of(p: &Problem) -> Refusal {
     r
 }
 
+/// A refusal of a card source as the problem of a command.
+#[allow(clippy::needless_pass_by_value, clippy::unnecessary_box_returns)]
+pub(crate) fn problem_of(r: Refusal) -> Box<Problem> {
+    let kind = format!("{PREFIX}{}", r.kind);
+    crate::errors::boxed(&kind, r.detail, r.status)
+}
+
 /// An RPC error of a read (a problem inside, or a broken store) as the refusal.
 pub(crate) fn refusal_of_error(e: &capnp::Error) -> Refusal {
     Problem::from_error(e).map_or_else(

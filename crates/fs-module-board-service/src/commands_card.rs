@@ -1,21 +1,21 @@
 //! `card.move`: a card between its neighbours, never by a number. Moved from the planning module (`place.rs`, `write.rs`).
 //!
-//! Pattern: Command over the core (one checked edit of the board as ONE unit). Only the board is written; no card is read,
-//! so this command moves only cards that are already placed (a new one comes by `Boards.moveCard`).
+//! Pattern: Command over the core (one checked edit of the board as ONE unit). Only the board is written. The card must be
+//! one the card source gives THIS asker.
 
 use async_trait::async_trait;
 use fs_module_board::{BoardRepo, Boards};
 use fs_rpc::run_to_end;
 
 use crate::args::{Pairs, check_uid, take, take_neighbour, text_args};
-use crate::commands::{AT_CARD, BoardCommand, Ran, board_named};
+use crate::commands::{AT_CARD, Asker, BoardCommand, Ran, board_named};
+use crate::core_conv::problem_of;
 use crate::errors::{Failure, INTERNAL, REJECTED, UNKNOWN_RECORD, boxed, to_problem};
-use crate::pages::layout_of;
 
 /// `card.move`: the card `record` into `column` of the board `board`, right after `after` and right before `before`.
 pub(crate) struct MoveCard;
 
-#[async_trait]
+#[async_trait(?Send)]
 impl BoardCommand for MoveCard {
     fn id(&self) -> &'static str {
         "card.move"
@@ -28,6 +28,7 @@ impl BoardCommand for MoveCard {
     async fn run(
         &self,
         repo: &BoardRepo,
+        asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         expect: Option<u64>,
@@ -38,14 +39,16 @@ impl BoardCommand for MoveCard {
         let after = take_neighbour(&mut got, "after");
         let before = take_neighbour(&mut got, "before");
         let boards = repo.boards().await.map_err(to_problem)?;
-        // no card is read: the module knows the cards that are placed on one of its boards, and no other
-        if !boards.iter().any(|b| b.board.place.contains_key(record)) {
-            let why = format!("no card {record:?} on any board");
-            return Err(boxed(UNKNOWN_RECORD, why, 404));
-        }
         let entry = board_named(&boards, &board)?;
         let (id, revision) = (entry.id, entry.revision());
-        let layout = layout_of(&entry.board);
+        let seen = asker.cards.seen(asker.who, &entry.board).await;
+        let seen = seen.map_err(problem_of)?;
+        if !seen.ids().contains(record) {
+            let why = format!("no card {record:?} on this board");
+            return Err(boxed(UNKNOWN_RECORD, why, 404));
+        }
+        let layout = asker.cards.layout(asker.who, &entry.board, &seen).await;
+        let layout = layout.map_err(problem_of)?;
         let mut board = entry.board.clone();
         board
             .place_card(

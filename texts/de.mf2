@@ -28,3 +28,7 @@ board.hint.before = Karte, die in der Spalte direkt danach steht; leer für kein
 board.board = Board
 board.board.name = Name
 board.board.order = Reihenfolge
+board.cmd.board-rename = Board umbenennen
+board.cmd.board-delete = Board löschen
+board.ask.board-delete = Dieses Board löschen? Die Objekte der Karten bleiben.
+board.hint.new-name = Der neue Name des Boards (Pflicht)

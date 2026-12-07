@@ -4,11 +4,13 @@
 //! key. Rights are asked before by `Guarded` (`rules.rs`).
 
 use async_trait::async_trait;
+use fs_interfaces::module::Context;
 use fs_module_board::{BoardEntry, BoardRepo};
 use fs_objects::{Activity, Outcome};
 
 use crate::args::Pairs;
-use crate::commands_board::CreateBoard;
+use crate::cards::Cards;
+use crate::commands_board::{CreateBoard, DeleteBoard, RenameBoard};
 use crate::commands_card::MoveCard;
 use crate::commands_column::{CreateColumn, LimitColumn};
 use crate::errors::{Failure, REJECTED, UNKNOWN_RECORD, UNKNOWN_SCOPE, boxed, step_reused};
@@ -18,8 +20,15 @@ pub(crate) const AT_CARD: &str = "card";
 pub(crate) const AT_BOARD: &str = "board";
 pub(crate) const AT_BOARDS: &str = "boards";
 
+/// Pattern: Parameter Object — who runs a command, and where the cards come from.
+#[derive(Clone, Copy)]
+pub(crate) struct Asker<'a> {
+    pub(crate) cards: &'a Cards,
+    pub(crate) who: &'a Context,
+}
+
 /// Pattern: Command — one command of the board module.
-#[async_trait]
+#[async_trait(?Send)]
 pub(crate) trait BoardCommand: Sync {
     /// The capability key of the contract.
     fn id(&self) -> &'static str;
@@ -29,6 +38,7 @@ pub(crate) trait BoardCommand: Sync {
     async fn run(
         &self,
         repo: &BoardRepo,
+        asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         expect: Option<u64>,
@@ -36,7 +46,14 @@ pub(crate) trait BoardCommand: Sync {
 }
 
 /// The ONE table of the commands.
-const COMMANDS: [&dyn BoardCommand; 4] = [&CreateBoard, &CreateColumn, &LimitColumn, &MoveCard];
+const COMMANDS: [&dyn BoardCommand; 6] = [
+    &CreateBoard,
+    &RenameBoard,
+    &DeleteBoard,
+    &CreateColumn,
+    &LimitColumn,
+    &MoveCard,
+];
 
 /// The command with this key.
 pub(crate) fn command(id: &str) -> Option<&'static dyn BoardCommand> {

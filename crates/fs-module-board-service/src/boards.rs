@@ -1,18 +1,22 @@
 //! `Boards` of the contract `board.capnp` over the `Boards` trait of the core.
 //!
-//! Pattern: Adapter — create, list, layout, editColumns (compare-and-set on the revision) and moveCard, each one call of the
-//! core. Capabilities: board.open (list, layout), board.create (create), column.create and column.limit (editColumns),
-//! card.move (moveCard). Moved from the planning module. No right is asked here (open: B-6).
+//! Pattern: Adapter — create, list, layout, editColumns (compare-and-set on the revision) and moveCard. Capabilities:
+//! board.open (list, layout), board.create (create), column.create and column.limit (editColumns), card.move (moveCard).
+//! Every answer is made from the cards THIS caller sees, and a write names only such cards. Rights on the board itself are
+//! not asked here (open: B-6).
 
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use fs_interfaces::board_capnp::boards;
+use fs_interfaces::module::{Actor, Context, Refusal};
 use fs_module_board::model::{Board, Column};
 use fs_module_board::{BoardEntry, BoardRepo, Boards, Error, Revision};
+use fs_objects::ObjectId;
 use fs_rpc::run_to_end;
 
+use crate::cards::{Cards, Seen};
 use crate::errors::{rejected, rpc_error};
-use crate::pages::layout_of;
 use crate::source::{self, kind_of};
 use crate::wire::{
     count, read_column, read_id, read_order, read_source, write_board, write_layout,
@@ -20,12 +24,51 @@ use crate::wire::{
 
 pub(crate) struct BoardsImpl {
     pub(crate) repo: BoardRepo,
+    pub(crate) cards: Rc<Cards>,
+    /// Who is on this connection; `None` = no known person, who gets nothing.
+    pub(crate) who: Option<Context>,
 }
 
 type Done = Result<(), capnp::Error>;
 
-async fn stored(repo: &BoardRepo, id: fs_objects::ObjectId) -> Result<BoardEntry, Error> {
-    repo.board_get(id).await?.ok_or(Error::NotFound(id))
+fn refusal_error(r: Refusal) -> capnp::Error {
+    if r.status == 422 {
+        rejected(r.detail)
+    } else {
+        capnp::Error::failed(r.detail)
+    }
+}
+
+impl BoardsImpl {
+    fn who(&self) -> capnp::Result<&Context> {
+        self.who
+            .as_ref()
+            .ok_or_else(|| rejected("this connection has no known person"))
+    }
+
+    async fn stored(&self, id: ObjectId) -> capnp::Result<BoardEntry> {
+        let found = self.repo.board_get(id).await.map_err(rpc_error)?;
+        found.ok_or_else(|| rpc_error(Error::NotFound(id)))
+    }
+
+    async fn seen(&self, board: &Board) -> capnp::Result<Seen> {
+        self.cards
+            .seen(self.who()?, board)
+            .await
+            .map_err(refusal_error)
+    }
+
+    async fn edit(
+        &self,
+        id: ObjectId,
+        revision: Revision,
+        board: Board,
+    ) -> capnp::Result<BoardEntry> {
+        let repo = self.repo.clone();
+        run_to_end(async move { repo.board_edit(id, revision, board).await })
+            .await?
+            .map_err(rpc_error)
+    }
 }
 
 impl boards::Server for BoardsImpl {
@@ -50,19 +93,19 @@ impl boards::Server for BoardsImpl {
         if columns.is_empty() {
             source::standard_columns(&source).map_err(rejected)?;
         }
+        let checked = self.cards.check(self.who()?, &source).await;
+        checked.map_err(refusal_error)?;
         let mut board = Board::standard(name.trim());
         board.sources = vec![source];
         if !columns.is_empty() {
             board.columns = columns;
         }
         let repo = self.repo.clone();
-        let entry = run_to_end(async move {
-            let (id, _) = repo.board_add(board).await?;
-            stored(&repo, id).await
-        })
-        .await?
-        .map_err(rpc_error)?;
-        write_board(results.get().init_board(), &entry)
+        let (id, _) = run_to_end(async move { repo.board_add(board).await })
+            .await?
+            .map_err(rpc_error)?;
+        let entry = self.stored(id).await?;
+        write_board(results.get().init_board(), &entry, &BTreeSet::new())
     }
 
     async fn list(
@@ -70,10 +113,15 @@ impl boards::Server for BoardsImpl {
         _params: boards::ListParams,
         mut results: boards::ListResults,
     ) -> Done {
+        self.who()?;
         let entries = self.repo.boards().await.map_err(rpc_error)?;
+        let mut seen = Vec::new();
+        for entry in &entries {
+            seen.push(self.seen(&entry.board).await?.ids());
+        }
         let mut list = results.get().init_boards(count(entries.len())?);
-        for (i, entry) in (0u32..).zip(&entries) {
-            write_board(list.reborrow().get(i), entry)?;
+        for (i, (entry, ids)) in (0u32..).zip(entries.iter().zip(&seen)) {
+            write_board(list.reborrow().get(i), entry, ids)?;
         }
         Ok(())
     }
@@ -84,8 +132,10 @@ impl boards::Server for BoardsImpl {
         mut results: boards::LayoutResults,
     ) -> Done {
         let id = read_id(params.get()?.get_id()?)?;
-        let entry = stored(&self.repo, id).await.map_err(rpc_error)?;
-        let layout = layout_of(&entry.board);
+        let entry = self.stored(id).await?;
+        let seen = self.seen(&entry.board).await?;
+        let layout = self.cards.layout(self.who()?, &entry.board, &seen).await;
+        let layout = layout.map_err(refusal_error)?;
         write_layout(results.get().init_layout(), kind_of(&entry.board), &layout)
     }
 
@@ -103,23 +153,31 @@ impl boards::Server for BoardsImpl {
             .map(read_column)
             .collect::<capnp::Result<_>>()?;
         let order = read_order(p.get_order()?)?;
-        let repo = self.repo.clone();
-        let entry = run_to_end(async move {
-            // The name and the sources stay as stored; only columns and places are replaced here.
-            let current = stored(&repo, id).await?;
-            let mut board = Board {
-                columns,
-                ..current.board
-            };
-            for kind in &order.kinds {
-                source::fits(&board, kind).map_err(Error::Rejected)?;
-            }
-            board.set_order(&order.cards).map_err(Error::Rejected)?;
-            repo.board_edit(id, revision, board).await
-        })
-        .await?
-        .map_err(rpc_error)?;
-        write_board(results.get().init_board(), &entry)
+        // The name and the sources stay as stored; only columns and places are replaced here.
+        let current = self.stored(id).await?;
+        let who = self.who()?;
+        // A removed column takes the places in it along, also hidden ones: only the owner of the board removes one.
+        let removes = current
+            .board
+            .columns
+            .iter()
+            .any(|old| !columns.iter().any(|new| new.id == old.id));
+        if removes && (who.actor != Actor::Person || who.person != *self.repo.owner()) {
+            return Err(rejected("only the owner of the board removes a column"));
+        }
+        let mut board = Board {
+            columns,
+            ..current.board
+        };
+        for kind in &order.kinds {
+            source::fits(&board, kind).map_err(rejected)?;
+        }
+        let seen = self.seen(&board).await?.ids();
+        board
+            .set_order_seen(&order.cards, &seen)
+            .map_err(rejected)?;
+        let entry = self.edit(id, revision, board).await?;
+        write_board(results.get().init_board(), &entry, &seen)
     }
 
     async fn move_card(
@@ -134,14 +192,36 @@ impl boards::Server for BoardsImpl {
         crate::args::check_uid(&uid).map_err(|why| rejected(&why.detail))?;
         let column = p.get_column()?.to_string()?;
         let index = usize::try_from(p.get_index()).ok();
-        let repo = self.repo.clone();
-        let entry = run_to_end(async move {
-            let current = stored(&repo, id).await?;
-            source::fits(&current.board, &kind).map_err(Error::Rejected)?;
-            repo.board_move_card(id, &uid, &column, index).await
-        })
-        .await?
-        .map_err(rpc_error)?;
-        write_board(results.get().init_board(), &entry)
+        let current = self.stored(id).await?;
+        source::fits(&current.board, &kind).map_err(rejected)?;
+        let who = self.who()?;
+        // Asked without the filter: a card the filter does not pick may be placed, one the source does not give may not.
+        let mut every = current.board.clone();
+        every.sources.iter_mut().for_each(|s| s.filter = None);
+        if !self.seen(&every).await?.ids().contains(&uid) {
+            return Err(rejected(format!("no card {uid:?} of the kind {kind:?}")));
+        }
+        let seen = self.seen(&current.board).await?;
+        let layout = self.cards.layout(who, &current.board, &seen).await;
+        let layout = layout.map_err(refusal_error)?;
+        // `index` counts the cards the caller sees.
+        let shown: Vec<&String> = layout
+            .columns
+            .iter()
+            .find(|c| c.column.id == column)
+            .map(|c| c.cards.iter().filter(|u| **u != uid).collect())
+            .unwrap_or_default();
+        let at = index.map_or(shown.len(), |i| i.min(shown.len()));
+        let after = at.checked_sub(1).map(|i| shown[i].as_str());
+        let before = shown.get(at).map(|u| u.as_str());
+        let revision = current.revision();
+        let mut board = current.board.clone();
+        board
+            .place_card(&layout, &uid, &column, after, before)
+            .map_err(rejected)?;
+        let entry = self.edit(id, revision, board).await?;
+        let mut ids = seen.ids();
+        ids.insert(uid);
+        write_board(results.get().init_board(), &entry, &ids)
     }
 }

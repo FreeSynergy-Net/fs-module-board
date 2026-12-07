@@ -8,7 +8,7 @@ use fs_module_board::{BoardRepo, Boards};
 use fs_rpc::run_to_end;
 
 use crate::args::{Pairs, check_uid, take, text_args};
-use crate::commands::{AT_BOARD, BoardCommand, Ran, board_named};
+use crate::commands::{AT_BOARD, Asker, BoardCommand, Ran, board_named};
 use crate::errors::{BAD_ARGS, Failure, INTERNAL, REJECTED, UNKNOWN_RECORD, boxed, to_problem};
 
 /// Apply `change` to the board `record` (id or name) and write it.
@@ -42,7 +42,7 @@ async fn edit(
 /// `column.create`: a column `id` with the name `name` at the right end of the board `record`.
 pub(crate) struct CreateColumn;
 
-#[async_trait]
+#[async_trait(?Send)]
 impl BoardCommand for CreateColumn {
     fn id(&self) -> &'static str {
         "column.create"
@@ -55,6 +55,7 @@ impl BoardCommand for CreateColumn {
     async fn run(
         &self,
         repo: &BoardRepo,
+        _asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         expect: Option<u64>,
@@ -73,7 +74,7 @@ impl BoardCommand for CreateColumn {
 /// `column.limit`: the most cards the column `column` of the board `record` should hold; 0 = no limit.
 pub(crate) struct LimitColumn;
 
-#[async_trait]
+#[async_trait(?Send)]
 impl BoardCommand for LimitColumn {
     fn id(&self) -> &'static str {
         "column.limit"
@@ -86,6 +87,7 @@ impl BoardCommand for LimitColumn {
     async fn run(
         &self,
         repo: &BoardRepo,
+        _asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         expect: Option<u64>,

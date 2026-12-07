@@ -109,3 +109,25 @@ fn an_old_board_with_a_list_order_is_read_without_it() {
     let board: Board = serde_json::from_str(old).unwrap();
     assert!(board.place.is_empty() && board.problem().is_none());
 }
+
+#[test]
+fn a_card_hidden_from_the_mover_keeps_its_place() {
+    let mut board = Board::standard("b");
+    for id in ["a", "hidden", "c"] {
+        board.move_card(id, "todo", None).unwrap();
+    }
+    let kept = board.place["hidden"].clone();
+    let seen: Vec<Card> = ["a", "c"]
+        .iter()
+        .map(|id| Card {
+            kind: "Task".into(),
+            id: (*id).to_string(),
+            value: String::new(),
+        })
+        .collect();
+    board
+        .place_card(&board.layout(&seen), "c", "todo", None, Some("a"))
+        .unwrap();
+    assert_eq!(board.place["hidden"], kept);
+    assert_eq!(board.layout(&seen).columns[0].cards, ["c", "a"]);
+}

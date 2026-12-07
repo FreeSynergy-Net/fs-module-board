@@ -1,14 +1,16 @@
-//! `board.create`.
+//! `board.create`, `board.rename`, `board.delete` (the last two moved from the planning module, `board_cmds.rs`).
 //!
-//! Pattern: Command.
+//! Pattern: Command + Optimistic Lock (a rename is written with the revision it was read with). A delete takes the board only:
+//! the objects of its cards stay; who may delete is `BoardRules`.
 
 use async_trait::async_trait;
-use fs_module_board::BoardRepo;
 use fs_module_board::model::{Board, Source};
+use fs_module_board::{BoardRepo, Boards};
 use fs_rpc::run_to_end;
 
-use crate::args::{Pairs, take, text_args};
-use crate::commands::{AT_BOARDS, BoardCommand, Done, Ran};
+use crate::args::{Pairs, check_uid, take, text_args};
+use crate::commands::{AT_BOARD, AT_BOARDS, Asker, BoardCommand, Done, Ran, board_named};
+use crate::core_conv::problem_of;
 use crate::errors::{BAD_ARGS, Failure, INTERNAL, REJECTED, boxed, to_problem};
 use crate::source;
 
@@ -16,7 +18,7 @@ use crate::source;
 /// empty; the answer is the id of the new board.
 pub(crate) struct CreateBoard;
 
-#[async_trait]
+#[async_trait(?Send)]
 impl BoardCommand for CreateBoard {
     fn id(&self) -> &'static str {
         "board.create"
@@ -29,6 +31,7 @@ impl BoardCommand for CreateBoard {
     async fn run(
         &self,
         repo: &BoardRepo,
+        asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         _expect: Option<u64>,
@@ -50,6 +53,8 @@ impl BoardCommand for CreateBoard {
         let rejected = |why: String| boxed(REJECTED, why, 422);
         let source = source::one(vec![source]).map_err(rejected)?;
         source::standard_columns(&source).map_err(rejected)?;
+        let checked = asker.cards.check(asker.who, &source).await;
+        checked.map_err(problem_of)?;
         let mut board = Board::standard(name.trim());
         board.sources = vec![source];
         let repo = repo.clone();
@@ -62,5 +67,89 @@ impl BoardCommand for CreateBoard {
             text: "board-created",
             head: Some(Box::new(done.head)),
         }))
+    }
+}
+
+fn done(record: String, text: &'static str) -> Ran {
+    Ran::Done(Done {
+        record,
+        text,
+        head: None,
+    })
+}
+
+/// `board.rename`: the board `record` (id or name) gets the new `name`; columns, sources and places stay.
+pub(crate) struct RenameBoard;
+
+#[async_trait(?Send)]
+impl BoardCommand for RenameBoard {
+    fn id(&self) -> &'static str {
+        "board.rename"
+    }
+
+    fn offered_at(&self) -> &'static str {
+        AT_BOARD
+    }
+
+    async fn run(
+        &self,
+        repo: &BoardRepo,
+        _asker: Asker<'_>,
+        record: &str,
+        args: &Pairs,
+        expect: Option<u64>,
+    ) -> Result<Ran, Failure> {
+        let mut got = text_args(args, &["name"])?;
+        check_uid(record)?;
+        let name = take(&mut got, "name")?.trim().to_owned();
+        if name.is_empty() {
+            return Err(boxed(BAD_ARGS, "`name` is empty", 400));
+        }
+        let boards = repo.boards().await.map_err(to_problem)?;
+        let entry = board_named(&boards, record)?;
+        let (id, revision) = (entry.id, entry.revision());
+        let mut board = entry.board.clone();
+        board.name = name;
+        let repo = repo.clone();
+        let outcome =
+            run_to_end(async move { repo.board_write(id, revision, &board, expect).await })
+                .await
+                .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
+                .map_err(to_problem)?;
+        Ran::of(outcome, id.to_string(), "board-renamed")
+    }
+}
+
+/// `board.delete`: the board `record` (id or name) and nothing else; it takes no argument.
+pub(crate) struct DeleteBoard;
+
+#[async_trait(?Send)]
+impl BoardCommand for DeleteBoard {
+    fn id(&self) -> &'static str {
+        "board.delete"
+    }
+
+    fn offered_at(&self) -> &'static str {
+        AT_BOARD
+    }
+
+    async fn run(
+        &self,
+        repo: &BoardRepo,
+        _asker: Asker<'_>,
+        record: &str,
+        args: &Pairs,
+        _expect: Option<u64>,
+    ) -> Result<Ran, Failure> {
+        text_args(args, &[])?;
+        check_uid(record)?;
+        let boards = repo.boards().await.map_err(to_problem)?;
+        let id = board_named(&boards, record)?.id;
+        let repo = repo.clone();
+        run_to_end(async move { repo.board_delete(id).await })
+            .await
+            .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
+            .map_err(to_problem)?;
+        Ok(done(String::new(), "board-deleted"))
     }
 }

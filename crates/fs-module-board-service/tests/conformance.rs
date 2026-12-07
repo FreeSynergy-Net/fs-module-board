@@ -135,6 +135,16 @@ impl FormSourceFixture for Fixture {
                 vec![a("id", "later"), a("name", "Later")],
                 Verify::None,
             ),
+            sample(
+                "board.rename",
+                "extra",
+                vec![a("name", "more")],
+                Verify::None,
+            ),
+            Sample {
+                makes_record: false,
+                ..sample("board.delete", "more", vec![], Verify::None)
+            },
         ]
     }
 }
@@ -144,7 +154,8 @@ async fn the_suite_of_module_v1_passes() {
     let dir = tempfile::Builder::new().prefix("fs").tempdir().unwrap();
     LocalSet::new()
         .run_until(async {
-            let (socket, _stop) = common::serve(dir.path()).await;
+            let source = common::visible(&["a", "b", "c"]);
+            let (socket, _stop) = common::serve(dir.path(), source).await;
             let contract = fs_rpc::connect::<boards::Client>(&socket).await.unwrap();
             let work = common::board_with(&contract.client, &["a", "b", "c"]).await;
             let one = fs_rpc::connect::<form_source::Client>(&socket)

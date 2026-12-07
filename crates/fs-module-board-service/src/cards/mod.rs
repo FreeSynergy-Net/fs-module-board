@@ -1,0 +1,14 @@
+//! What ONE asker sees of the cards of a board.
+//!
+//! Pattern: Strategy in a Registry ([`CardSource`](fs_interfaces::board::CardSource) by kind, the column source `list`) behind a
+//! Facade. A card is kind + id as its source gives it to THIS asker; anything else does not exist for them. The source is asked
+//! with the context of the asker.
+
+mod facts;
+mod list;
+mod registry;
+mod task;
+
+pub use registry::Cards;
+pub(crate) use registry::Seen;
+pub use task::TaskCards;

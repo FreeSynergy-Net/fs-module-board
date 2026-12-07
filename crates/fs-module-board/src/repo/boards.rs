@@ -12,8 +12,9 @@ use crate::interface::{BoardEntry, Boards};
 use crate::model::{Board, Card, Layout, Source};
 use crate::revision::Revision;
 
-/// AS2-like type of a board object (AS2 has none).
-const BOARD_TYPE: &str = "Board";
+/// AS2 type of a stored board: a `Collection` of references; our terms (`sources`, `columns`, `place`) are in the content,
+/// whose media type says that it is a board. Not an `OrderedCollection`: there is no stored list.
+const BOARD_TYPE: &str = "Collection";
 const CONTENT_TYPE: &str = "application/vnd.freesynergy.board+json";
 /// `context` of all objects of this module.
 const CONTEXT: &str = "board";

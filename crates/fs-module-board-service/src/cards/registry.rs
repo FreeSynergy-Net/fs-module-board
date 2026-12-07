@@ -1,0 +1,166 @@
+//! The card sources by kind, and what one asker sees through them.
+//!
+//! Pattern: Strategy in a Registry behind a Facade.
+
+#![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use fs_interfaces::board::{CardAsk, CardSource, ColumnAsk, ColumnSource, Source as AskSource};
+use fs_interfaces::module::{Actor, Context, Refusal, Value};
+use fs_interfaces::object::{ConditionSpec, Disclosure, Object as _, Registry};
+use fs_module_board::model::{Board, Card, Layout, Source};
+
+use super::list;
+use crate::core_conv::refusal_of;
+use crate::errors::{REJECTED, problem};
+use crate::source::kind_of;
+use crate::wire::{condition_of, contract_column};
+
+/// The cards of a board as one asker sees them.
+#[derive(Default)]
+pub(crate) struct Seen {
+    /// The cards that are on the board for this asker.
+    pub(crate) cards: Vec<Card>,
+    /// The fields of each card that are given.
+    pub(crate) fields: BTreeMap<String, Vec<Value>>,
+}
+
+impl Seen {
+    pub(crate) fn ids(&self) -> BTreeSet<String> {
+        self.cards.iter().map(|c| c.id.clone()).collect()
+    }
+}
+
+/// The card sources by kind and the column source.
+pub struct Cards {
+    sources: Registry<dyn CardSource>,
+    columns: list::ListColumns,
+}
+
+fn refused(why: String) -> Refusal {
+    refusal_of(&problem(REJECTED, why, 422))
+}
+
+impl Cards {
+    /// The registry with these card sources; a second source for one kind is not registered.
+    #[must_use]
+    pub fn new(sources: Vec<Box<dyn CardSource>>) -> Self {
+        let mut registry: Registry<dyn CardSource> = Registry::new();
+        for source in sources {
+            let _ = registry.register(source);
+        }
+        Self {
+            sources: registry,
+            columns: list::ListColumns,
+        }
+    }
+
+    /// The source of `kind`, or why there is none.
+    pub(crate) fn source_of(&self, kind: &str) -> Result<&dyn CardSource, String> {
+        self.sources
+            .get(kind)
+            .ok_or_else(|| format!("this module has no card source for the kind {kind:?}"))
+    }
+
+    /// Whether the source of the kind serves `source` at all (kind, filter, `by`), asked as somebody without rights, so
+    /// nothing is read: a board that could never be shown is not stored.
+    pub(crate) async fn check(&self, who: &Context, source: &Source) -> Result<(), Refusal> {
+        let mut nobody = who.clone();
+        nobody.actor = Actor::Bot;
+        let mut asked = AskSource::new(&source.kind, &source.by);
+        if let Some(filter) = &source.filter {
+            asked = asked.filtered(condition_of(filter));
+        }
+        let from = self.source_of(&asked.kind).map_err(refused)?;
+        from.cards(CardAsk::new(&nobody, &asked)).await.map(|_| ())
+    }
+
+    /// Every card `ask` gives, all pages.
+    async fn all(
+        &self,
+        who: &Context,
+        source: &AskSource,
+    ) -> Result<Vec<fs_interfaces::board::Card>, Refusal> {
+        let from = self.source_of(&source.kind).map_err(refused)?;
+        let mut out = Vec::new();
+        let mut cursor = String::new();
+        loop {
+            let ask = CardAsk::new(who, source)
+                .asking(Disclosure::everything())
+                .page(&cursor, 0);
+            let page = from.cards(ask).await?;
+            out.extend(page.cards);
+            if page.next.is_empty() || page.next == cursor {
+                return Ok(out);
+            }
+            cursor = page.next;
+        }
+    }
+
+    /// The cards of `board` for `who`: those its source picks, and the placed ones the source gives this asker. A bot gets
+    /// the placed references and nothing of the owner module (until a forwarded sender exists).
+    pub(crate) async fn seen(&self, who: &Context, board: &Board) -> Result<Seen, Refusal> {
+        let kind = kind_of(board);
+        let mut seen = Seen::default();
+        if who.actor != Actor::Person {
+            seen.cards = board
+                .place
+                .keys()
+                .map(|id| Card {
+                    kind: kind.to_owned(),
+                    id: id.clone(),
+                    value: String::new(),
+                })
+                .collect();
+            return Ok(seen);
+        }
+        let Some(stored) = board.sources.first() else {
+            return Ok(seen);
+        };
+        let every = AskSource::new(&stored.kind, &stored.by);
+        let known = self.all(who, &every).await?;
+        let picked: Option<BTreeSet<String>> = match &stored.filter {
+            None => None,
+            Some(filter) => {
+                let filter: ConditionSpec = condition_of(filter);
+                let some = self.all(who, &every.clone().filtered(filter)).await?;
+                Some(some.iter().map(|c| c.object.id().to_owned()).collect())
+            }
+        };
+        for card in known {
+            let id = card.object.id().to_owned();
+            let on_it =
+                picked.as_ref().is_none_or(|p| p.contains(&id)) || board.place.contains_key(&id);
+            if card.object.kind() != kind || !on_it {
+                continue;
+            }
+            seen.fields.insert(id.clone(), card.values);
+            seen.cards.push(Card {
+                kind: kind.to_owned(),
+                id,
+                value: card.value,
+            });
+        }
+        Ok(seen)
+    }
+
+    /// The columns with the cards `seen`, the column of an unplaced card by the column source `list`.
+    pub(crate) async fn layout(
+        &self,
+        who: &Context,
+        board: &Board,
+        seen: &Seen,
+    ) -> Result<Layout, Refusal> {
+        let stored: Vec<_> = board.columns.iter().map(contract_column).collect();
+        let columns = self
+            .columns
+            .columns(ColumnAsk::new(who, &[], &stored))
+            .await?;
+        Ok(board.layout_by(&seen.cards, &|value| {
+            self.columns
+                .column_of(&columns, value)
+                .map(|c| c.id.clone())
+        }))
+    }
+}

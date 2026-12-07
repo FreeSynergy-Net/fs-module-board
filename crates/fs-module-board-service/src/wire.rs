@@ -3,10 +3,12 @@
 //! Pattern: Adapter. The contract's `Column.limit` (0 = none) is the stored `wip_limit: Option`; a card on the wire is
 //! kind + id, the kind being the one of the board's source.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use fs_interfaces::board_capnp::{board, board_layout, card_ref, column, placement, source};
 use fs_interfaces::common_capnp::{condition_spec, uuid};
+use fs_interfaces::module::Value;
+use fs_interfaces::object::ConditionSpec;
 use fs_module_board::BoardEntry;
 use fs_module_board::model::{Column, Filter, Layout, Source};
 use fs_objects::ObjectId;
@@ -92,6 +94,23 @@ fn read_filter(r: condition_spec::Reader<'_>, depth: usize) -> capnp::Result<Fil
     Ok(filter)
 }
 
+/// A stored column as the value of the contract.
+pub(crate) fn contract_column(c: &Column) -> fs_interfaces::board::Column {
+    let mut out = fs_interfaces::board::Column::new(&c.id, &c.name);
+    out.limit = c.wip_limit.unwrap_or(0);
+    out.values.clone_from(&c.values);
+    out
+}
+
+/// A stored filter as the condition of the contract.
+pub(crate) fn condition_of(f: &Filter) -> ConditionSpec {
+    let mut out = ConditionSpec::default();
+    out.kind.clone_from(&f.kind);
+    out.args = f.args.iter().map(|(p, t)| Value::new(p, t)).collect();
+    out.parts = f.parts.iter().map(condition_of).collect();
+    out
+}
+
 pub(crate) fn read_source(r: source::Reader<'_>) -> capnp::Result<Source> {
     let filter = if r.has_filter() {
         Some(read_filter(r.get_filter()?, 0)?)
@@ -117,7 +136,12 @@ fn write_cards(
     }
 }
 
-pub(crate) fn write_board(mut out: board::Builder<'_>, entry: &BoardEntry) -> capnp::Result<()> {
+/// The board for somebody who sees the cards `seen`: no other place is named.
+pub(crate) fn write_board(
+    mut out: board::Builder<'_>,
+    entry: &BoardEntry,
+    seen: &BTreeSet<String>,
+) -> capnp::Result<()> {
     write_envelope(out.reborrow().init_envelope(), &entry.envelope);
     out.set_name(entry.board.name.as_str());
     out.set_revision(entry.revision().get());
@@ -138,7 +162,7 @@ pub(crate) fn write_board(mut out: board::Builder<'_>, entry: &BoardEntry) -> ca
     for (i, c) in (0u32..).zip(&entry.board.columns) {
         write_column(columns.reborrow().get(i), c)?;
     }
-    let by_column = entry.board.order();
+    let by_column = entry.board.order_of(seen);
     let kind = kind_of(&entry.board);
     let mut order = out.init_order(count(by_column.len())?);
     for (i, (column, cards)) in (0u32..).zip(&by_column) {

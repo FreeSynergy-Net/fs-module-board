@@ -28,3 +28,7 @@ board.hint.before = Card that comes right after this one in the column; empty fo
 board.board = Board
 board.board.name = Name
 board.board.order = Order
+board.cmd.board-rename = Rename board
+board.cmd.board-delete = Delete board
+board.ask.board-delete = Delete this board? The cards' objects stay.
+board.hint.new-name = The new name of the board (required)
