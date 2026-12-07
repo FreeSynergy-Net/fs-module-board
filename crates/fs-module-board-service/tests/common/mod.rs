@@ -172,6 +172,9 @@ pub async fn first_column(contract: &boards::Client, board: [u8; 16]) -> (Vec<St
     (ids, column.get_over_limit())
 }
 
+/// The words of the FIRST lock: a bot without a run has no profile, so no rule of the board is asked (fs-rpc 0.5).
+pub const NO_PROFILE: &str = "outside profile: no profile";
+
 /// `invokeIf` without expectation and step: the record of the change that was recorded, or the problem type.
 pub async fn invoke(
     form: &form_source::Client,
@@ -179,6 +182,17 @@ pub async fn invoke(
     record: &str,
     args: &[(&str, &str)],
 ) -> Result<String, String> {
+    let done = invoke_why(form, command, record, args).await;
+    done.map_err(|(kind, _)| kind)
+}
+
+/// [`invoke`] with the whole refusal: the problem type and the words of the lock that refused.
+pub async fn invoke_why(
+    form: &form_source::Client,
+    command: &str,
+    record: &str,
+    args: &[(&str, &str)],
+) -> Result<String, (String, String)> {
     let mut request = form.invoke_if_request();
     {
         let mut p = request.get();
@@ -195,7 +209,9 @@ pub async fn invoke(
     let a = answer.get().unwrap();
     if a.get_failed() {
         let problem = a.get_problem().unwrap();
-        return Err(problem.get_type().unwrap().to_string().unwrap());
+        let kind = problem.get_type().unwrap().to_string().unwrap();
+        let detail = problem.get_detail().unwrap().to_string().unwrap();
+        return Err((kind, detail));
     }
     let change = a.get_result().unwrap().get_change().unwrap();
     Ok(change.get_object().unwrap().to_string().unwrap())

@@ -12,9 +12,11 @@ mod rights_support;
 
 use door_support::{ALL, DOORS, Door, PROFILE, RULES, call, run, without};
 use fs_interfaces::module::Actor;
-use rights_support::{page, watch};
+use rights_support::{page, state, watch};
 
 const CARDS: &str = "cards-in-columns@1.4.0";
+/// The words of a profile whose budget is used up.
+const BUDGET: &str = "budget";
 
 fn refused_with(result: capnp::Result<()>, words: &str, who: &str) {
     let why = result.expect_err(who).to_string();
@@ -25,7 +27,7 @@ fn refused_with(result: capnp::Result<()>, words: &str, who: &str) {
 fn another_person_and_a_bot_pass_no_door() {
     run(&[], async |world| {
         let owner = world.public(Actor::Person, common::owner()).await;
-        let before = world.state(&owner).await;
+        let before = state(&owner).await;
         let other = world.public(Actor::Person, common::other()).await;
         let bot = world.public(Actor::Bot, common::owner()).await;
         for door in DOORS {
@@ -42,7 +44,7 @@ fn another_person_and_a_bot_pass_no_door() {
         }
         let list = other.contract.list_request().send().promise.await.unwrap();
         assert_eq!(list.get().unwrap().get_boards().unwrap().len(), 0);
-        assert_eq!(world.state(&owner).await, before, "nothing was written");
+        assert_eq!(state(&owner).await, before, "nothing was written");
     });
 }
 
@@ -64,7 +66,7 @@ fn a_run_needs_the_key_of_every_door_it_uses() {
     profiles.extend(ALL.iter().map(|key| ((*key).to_owned(), without(key))));
     run(&profiles, async |world| {
         let owner = world.public(Actor::Person, common::owner()).await;
-        let before = world.state(&owner).await;
+        let before = state(&owner).await;
         for door in DOORS {
             for key in door.keys() {
                 let seat = world.run_seat(key).await;
@@ -79,7 +81,13 @@ fn a_run_needs_the_key_of_every_door_it_uses() {
                 _ => refused_with(done, RULES, door.name()),
             }
         }
-        assert_eq!(world.state(&owner).await, before, "nothing was written");
+        // the same at the form door: the profile lets the run through, the rule of the board refuses it
+        let seat = world.run_seat("all").await;
+        let args = [("board", "work"), ("column", "doing")];
+        let why = common::invoke_why(&seat.form, "card.move", "a", &args).await;
+        let refused = ("form-source-forbidden".to_owned(), "not-owner".to_owned());
+        assert_eq!(why, Err(refused));
+        assert_eq!(state(&owner).await, before, "nothing was written");
     });
 }
 
@@ -87,6 +95,7 @@ fn a_run_needs_the_key_of_every_door_it_uses() {
 fn a_run_of_an_unknown_profile_or_of_another_person_passes_no_door() {
     run(&[("all".to_owned(), ALL.to_vec())], async |world| {
         let owner = world.public(Actor::Person, common::owner()).await;
+        let before = state(&owner).await;
         let unknown = world.run_seat("ghost").await;
         let foreign = world.foreign_run_seat("all").await;
         for door in DOORS {
@@ -95,12 +104,16 @@ fn a_run_of_an_unknown_profile_or_of_another_person_passes_no_door() {
             let why = call(&owner, &foreign, world.id, door).await;
             refused_with(why, "no known person", door.name());
         }
+        assert_eq!(state(&owner).await, before, "nothing was written");
     });
 }
 
 #[test]
 fn the_budget_of_a_run_is_one_for_the_contract_and_the_form() {
-    run(&[("two".to_owned(), ALL.to_vec())], async |world| {
+    // the watch key is listed too, so a refused watch is the budget and not a missing key
+    let mut keys = ALL.to_vec();
+    keys.push("change.watch");
+    run(&[("two".to_owned(), keys)], async |world| {
         let seat = world.run_seat_of("two", 2).await;
         let cards = page(&seat, CARDS, "work").await.unwrap();
         assert_eq!(cards.len(), 3);
@@ -111,8 +124,9 @@ fn the_budget_of_a_run_is_one_for_the_contract_and_the_form() {
         let list = seat.contract.list_request().send().promise.await;
         assert!(list.is_ok(), "the second step");
         let list = seat.contract.list_request().send().promise.await;
-        assert!(list.is_err(), "the third step");
-        assert!(page(&seat, CARDS, "work").await.is_err());
-        assert!(!watch(&seat, "work").await);
+        refused_with(list.map(drop), BUDGET, "the third step");
+        let cards = page(&seat, CARDS, "work").await;
+        refused_with(cards.map(drop), BUDGET, "the page after it");
+        refused_with(watch(&seat, "work").await, BUDGET, "the watch after it");
     });
 }

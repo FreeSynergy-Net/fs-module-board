@@ -8,7 +8,7 @@ mod common;
 mod rights_support;
 
 use fs_interfaces::module::Actor;
-use rights_support::{Seat, World, columns_of, edit_columns, page, watch};
+use rights_support::{Seat, World, columns_of, edit_columns, first_lock, page, state, watch};
 use tokio::task::LocalSet;
 
 const CARDS: &str = "cards-in-columns@1.4.0";
@@ -52,32 +52,54 @@ fn see_lists_and_pages_per_asker() {
         assert!(own[0].1.contains(&"title".to_owned()), "{own:?}");
         assert!(!own[0].1.contains(&"secret".to_owned()), "{own:?}");
         for (name, actor, person) in others() {
-            // a bot without a run has no profile: no door answers it (`doors.rs` has the bot inside a run)
-            let answers = actor == Actor::Person;
+            let bot = actor == Actor::Bot;
             let seat: Seat = world.seat(actor, person).await;
-            assert!(columns_of(&seat, id).await.is_err(), "{name} layout");
+            let layout = columns_of(&seat, id).await;
             let list = seat.contract.list_request().send().promise.await;
-            assert_eq!(list.is_ok(), answers, "{name} list");
-            if let Ok(list) = list {
-                let boards = list.get().unwrap().get_boards().unwrap().len();
-                assert_eq!(boards, 0, "{name} list, and with it the revision");
-            }
-            for (form, scope) in [(CARDS, ""), (ROWS, "boards")] {
-                let page = page(&seat, form, scope).await;
-                assert_eq!(page.is_ok(), answers, "{name} {scope}");
-                assert!(page.unwrap_or_default().is_empty(), "{name} {scope}");
-            }
-            for scope in ["work", work.as_str()] {
-                assert!(page(&seat, CARDS, scope).await.is_err(), "{name}");
-                let columns = format!("lanes:column:{scope}");
-                assert!(page(&seat, ROWS, &columns).await.is_err(), "{name}");
-                assert!(!watch(&seat, scope).await, "{name} watch {scope}");
-            }
-            assert!(!watch(&seat, "").await, "{name} watch all");
             let mut changes = seat.form.changes_request();
             changes.get().set_limit(100);
             let changes = changes.send().promise.await;
-            assert!(changes.is_err(), "{name} change feed");
+            if bot {
+                // a bot without a run has no profile: no door answers it (`doors.rs` has the bot inside a run)
+                first_lock(layout, name);
+                first_lock(list, name);
+                first_lock(changes, name);
+            } else {
+                assert!(layout.is_err(), "{name} layout");
+                let list = list.unwrap();
+                let boards = list.get().unwrap().get_boards().unwrap().len();
+                assert_eq!(boards, 0, "{name} list, and with it the revision");
+                assert!(changes.is_err(), "{name} change feed");
+            }
+            for (form, scope) in [(CARDS, ""), (ROWS, "boards")] {
+                let page = page(&seat, form, scope).await;
+                if bot {
+                    first_lock(page, name);
+                } else {
+                    assert!(page.unwrap().is_empty(), "{name} {scope}");
+                }
+            }
+            for scope in ["work", work.as_str()] {
+                let columns = format!("lanes:column:{scope}");
+                let cards = page(&seat, CARDS, scope).await;
+                let rows = page(&seat, ROWS, &columns).await;
+                let watched = watch(&seat, scope).await;
+                if bot {
+                    first_lock(cards, name);
+                    first_lock(rows, name);
+                    first_lock(watched, name);
+                } else {
+                    assert!(cards.is_err(), "{name}");
+                    assert!(rows.is_err(), "{name}");
+                    assert!(watched.is_err(), "{name} watch {scope}");
+                }
+            }
+            let watched = watch(&seat, "").await;
+            if bot {
+                first_lock(watched, name);
+            } else {
+                assert!(watched.is_err(), "{name} watch all");
+            }
         }
     });
 }
@@ -106,15 +128,16 @@ fn edit_and_move_are_the_owners_only() {
             ),
             ("card.move", "a", &[("board", "work"), ("column", "doing")]),
         ];
+        let before = state(&owner).await;
         for (name, actor, person) in others() {
+            let bot = actor == Actor::Bot;
             let seat = world.seat(actor, person).await;
             for (command, record, args) in commands {
-                let why = common::invoke(&seat.form, command, record, args).await;
-                assert_eq!(
-                    why,
-                    Err("form-source-forbidden".into()),
-                    "{name}: {command}"
-                );
+                let why = common::invoke_why(&seat.form, command, record, args).await;
+                let (kind, words) = why.expect_err(command);
+                assert_eq!(kind, "form-source-forbidden", "{name}: {command}");
+                let first = words.contains(common::NO_PROFILE);
+                assert_eq!(first, bot, "{name}: {command}: {words}");
             }
             assert_eq!(
                 rights_support::revert(&seat, &change).await,
@@ -122,17 +145,30 @@ fn edit_and_move_are_the_owners_only() {
                 "{name}: undo"
             );
             let create = common::create(&seat.contract, "x", &["Task"]).await;
-            assert!(create.is_err(), "{name}: create");
+            if bot {
+                first_lock(create, name);
+            } else {
+                assert!(create.is_err(), "{name}: create");
+            }
             let moved = common::move_card(&seat.contract, id, ("Task", "a"), "doing").await;
-            assert!(moved.is_err(), "{name}: moveCard");
+            if bot {
+                first_lock(moved, name);
+            } else {
+                assert!(moved.is_err(), "{name}: moveCard");
+            }
             // keeping every column, and removing all but the first
             for keep in [4, 1] {
                 let edit = edit_columns(&owner, &seat, id, keep).await;
-                assert!(edit.is_err(), "{name}: editColumns {keep}");
+                if bot {
+                    first_lock(edit, name);
+                } else {
+                    assert!(edit.is_err(), "{name}: editColumns {keep}");
+                }
             }
         }
         let (cards, _) = common::first_column(&owner.contract, id).await;
         assert_eq!(cards, ["a", "b", "c"], "nothing was moved");
+        assert_eq!(state(&owner).await, before, "nothing was written");
         // the owner removes a column
         edit_columns(&owner, &owner, id, 1).await.unwrap();
         assert_eq!(columns_of(&owner, id).await.unwrap(), 1);

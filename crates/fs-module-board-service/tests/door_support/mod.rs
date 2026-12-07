@@ -166,19 +166,6 @@ impl World {
     pub async fn foreign_run_seat(&self, profile: &str) -> Seat {
         self.behind(start(common::other(), profile).await).await
     }
-
-    /// Every board the owner has: name, revision, number of columns.
-    pub async fn state(&self, owner: &Seat) -> Vec<(String, u64, u32)> {
-        let list = owner.contract.list_request().send().promise.await.unwrap();
-        let boards = list.get().unwrap().get_boards().unwrap();
-        boards
-            .iter()
-            .map(|b| {
-                let name = b.get_name().unwrap().to_string().unwrap();
-                (name, b.get_revision(), b.get_columns().unwrap().len())
-            })
-            .collect()
-    }
 }
 
 pub fn run(profiles: &[(String, Vec<&'static str>)], test: impl AsyncFnOnce(World)) {
