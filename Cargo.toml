@@ -9,3 +9,9 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-board"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
+
+# DEV-ONLY: the contract board.capnp is on the branch unreviewed/board-contract-r2 of fs-interfaces (86639d7), not released.
+# Remove this block (and raise the version of fs-interfaces if needed) before anything is landed.
+[patch.freesynergy]
+fs-interfaces = { path = "../wt-board-if-r2/crates/fs-interfaces" }
+fs-module = { path = "../wt-board-if-r2/crates/fs-module" }
