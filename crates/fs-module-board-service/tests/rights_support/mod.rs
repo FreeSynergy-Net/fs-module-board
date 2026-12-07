@@ -98,6 +98,26 @@ pub async fn page(
     Ok(out)
 }
 
+/// The refusal of a bot without a run is the first lock, never just some error.
+pub fn first_lock<T>(answer: capnp::Result<T>, what: &str) {
+    let why = answer.err().map(|e| e.to_string());
+    let why = why.unwrap_or_else(|| panic!("{what}: answered"));
+    assert!(why.contains(common::NO_PROFILE), "{what}: {why}");
+}
+
+/// Every board the owner has: name, revision, number of columns.
+pub async fn state(owner: &Seat) -> Vec<(String, u64, u32)> {
+    let list = owner.contract.list_request().send().promise.await.unwrap();
+    let boards = list.get().unwrap().get_boards().unwrap();
+    boards
+        .iter()
+        .map(|b| {
+            let name = b.get_name().unwrap().to_string().unwrap();
+            (name, b.get_revision(), b.get_columns().unwrap().len())
+        })
+        .collect()
+}
+
 /// The number of columns of the layout.
 pub async fn columns_of(seat: &Seat, id: [u8; 16]) -> capnp::Result<u32> {
     let mut request = seat.contract.layout_request();
@@ -143,13 +163,13 @@ impl change_sink::Server for Deaf {
     }
 }
 
-/// Whether a `watch` of `scope` is taken.
-pub async fn watch(seat: &Seat, scope: &str) -> bool {
+/// A `watch` of `scope`: taken, or why not.
+pub async fn watch(seat: &Seat, scope: &str) -> capnp::Result<()> {
     let mut request = seat.form.watch_request();
     request.get().set_form("cards-in-columns@1.4.0");
     request.get().set_scope(scope);
     request.get().set_sink(capnp_rpc::new_client(Deaf));
-    request.send().promise.await.is_ok()
+    request.send().promise.await.map(drop)
 }
 
 pub async fn newest_change(seat: &Seat) -> [u8; 16] {
