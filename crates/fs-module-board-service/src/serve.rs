@@ -19,6 +19,7 @@ use fs_rpc::{
 
 use crate::cards::{Cards, TaskCards};
 use crate::root::Board;
+use crate::sample::{planning_sample_socket, serve_sample, socket_program, take_sample};
 use crate::wait_owner::{OWNER_RETRY_EVERY, OWNER_RETRY_FOR, no_me_message, wait_for_owner};
 
 /// The name of the module for the socket (`$XDG_RUNTIME_DIR/freesynergy/board.sock`) and `Control.version`.
@@ -29,7 +30,7 @@ fn data_below() -> String {
     format!("modules/{PROGRAM}")
 }
 
-const USAGE: &str = "fs-module-board-service [serve] [--socket PATH] [--data DIR] [--instance DOMAIN] [--planning PATH]\nDefaults: $XDG_RUNTIME_DIR/freesynergy/board.sock, $XDG_DATA_HOME/freesynergy/modules/board\nServes the contract board.capnp and the form cards-in-columns; the actor of a request is the user of the connection.\nThe service waits up to 30 s for the person \"me\" of the module person.";
+const USAGE: &str = "fs-module-board-service [serve] [--socket PATH] [--data DIR] [--instance DOMAIN] [--planning PATH] [--sample]\nDefaults: $XDG_RUNTIME_DIR/freesynergy/board.sock, $XDG_DATA_HOME/freesynergy/modules/board\nServes the contract board.capnp and the form cards-in-columns; the actor of a request is the user of the connection.\n--sample serves the sample board (read only, own socket board-sample.sock) over the cards of planning --sample (planning-sample.sock).\nWithout --sample the service waits up to 30 s for the person \"me\" of the module person.";
 
 /// The words of `serve` with the data folder of this module where none was given; a leading `serve` is dropped.
 fn words(args: impl IntoIterator<Item = OsString>) -> Vec<OsString> {
@@ -46,8 +47,11 @@ fn words(args: impl IntoIterator<Item = OsString>) -> Vec<OsString> {
     args
 }
 
-/// Take `--planning PATH` out of the words; without it the socket of this person.
-fn planning_socket(args: &mut Vec<OsString>) -> Result<PathBuf, &'static str> {
+/// Take `--planning PATH` out of the words; without it `fallback`.
+fn planning_socket(
+    args: &mut Vec<OsString>,
+    fallback: fn() -> Option<PathBuf>,
+) -> Result<PathBuf, &'static str> {
     if let Some(at) = args.iter().position(|a| a == "--planning") {
         if at + 1 >= args.len() {
             return Err("--planning needs the path of the socket");
@@ -56,8 +60,7 @@ fn planning_socket(args: &mut Vec<OsString>) -> Result<PathBuf, &'static str> {
         args.remove(at);
         return Ok(path.into());
     }
-    fs_modules_planning_client::default_socket()
-        .ok_or("no runtime folder for the socket of the planning module: give --planning")
+    fallback().ok_or("no runtime folder for the socket of the planning module: give --planning")
 }
 
 /// Run the server with `args` for the person `owner` names (read once, before anything is bound or opened); the exit code: 0 after a
@@ -86,15 +89,20 @@ pub fn serve_waiting(
     err: &mut dyn Write,
     (every, within): (std::time::Duration, std::time::Duration),
 ) -> i32 {
-    let mut args = words(args);
-    let planning = match planning_socket(&mut args) {
+    let (sample, mut args) = take_sample(words(args));
+    let fallback = if sample {
+        planning_sample_socket
+    } else {
+        fs_modules_planning_client::default_socket
+    };
+    let planning = match planning_socket(&mut args, fallback) {
         Ok(socket) => socket,
         Err(why) => {
             let _ = writeln!(err, "fs-module-board-service: {why}");
             return 2;
         }
     };
-    let options = match ServerOptions::parse(PROGRAM, args) {
+    let options = match ServerOptions::parse(socket_program(sample), args) {
         Ok(Some(options)) => options,
         Ok(None) => {
             println!("{USAGE}");
@@ -105,6 +113,9 @@ pub fn serve_waiting(
             return 2;
         }
     };
+    if sample {
+        return serve_sample(options, planning, err);
+    }
     // Without a "me" the service does not start: there is no anonymous owner and no placeholder. The module person creates "me"
     // at its first start, so the service asks again for a while before it says so.
     let owner = match wait_for_owner(owner, every, within) {

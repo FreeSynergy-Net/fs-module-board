@@ -45,6 +45,9 @@ pub(crate) const STATES: [&str; 5] = [
     "cancelled",
 ];
 
+/// The status words each kind has by its standard, in its order; a kind without an entry has none.
+pub(crate) const STATE_WORDS: [(&str, &[&str]); 1] = [("Task", &STATES)];
+
 /// The status word of the task (RFC 8984 section 5.2.5, `effective_progress()`): one of the five words of the RFC, or a vendor word
 /// `<domain>:<name>`. A stored word that is neither is NOT sent (no value; nothing is guessed or mapped to another status).
 pub(crate) fn state_word(task: &Task) -> Option<String> {

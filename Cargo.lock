@@ -772,6 +772,7 @@ dependencies = [
  "fs-person-service",
  "fs-rpc",
  "fs-tasks-core",
+ "fs-tasks-sample",
  "fs-types",
  "serde_json",
  "tempfile",

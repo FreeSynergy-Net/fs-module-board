@@ -28,6 +28,8 @@ fs-person-service = { version = "0.3", registry = "freesynergy", features = ["cl
 # The cards of the kind `Task`: the socket from the client of the planning module, the values by the JSCalendar model.
 fs-modules-planning-client = { version = "0.3", registry = "freesynergy" }
 fs-tasks-core = { version = "0.3", registry = "freesynergy" }
+# Sample mode only (`--sample`): the board and the one owner of the task sample.
+fs-tasks-sample = { version = "0.3", registry = "freesynergy" }
 fs-jscalendar = { version = "0.1", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"

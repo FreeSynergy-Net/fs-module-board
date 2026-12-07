@@ -10,6 +10,7 @@ mod registry;
 mod standard;
 mod task;
 
+pub(crate) use facts::STATE_WORDS;
 pub use registry::Cards;
 pub(crate) use registry::{Seen, no_fields};
 pub(crate) use standard::standard_columns;

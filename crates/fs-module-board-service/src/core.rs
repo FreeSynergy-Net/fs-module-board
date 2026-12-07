@@ -256,7 +256,7 @@ impl ModuleCore for BoardCore {
             return Ok(String::new());
         }
         // `boards` is the scope of the board list, not one board
-        if scope == crate::pages::BOARDS || scope.starts_with(crate::pages::COLUMNS) {
+        if scope == crate::pages::BOARDS || scope.starts_with(crate::lanes::LANES) {
             return Ok(String::new());
         }
         let repo = self.handle(cx, None, &[])?;

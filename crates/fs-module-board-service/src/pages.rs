@@ -1,4 +1,4 @@
-//! One page of a form: the cards of the boards, the list of the boards, or the columns of one board.
+//! One page of a form: the cards of the boards, the list of the boards, or the lanes of an axis (`lanes.rs`).
 //!
 //! Pattern: Projection — records by the field names of `catalog/forms.json`. The cards and their fields are the ones the card
 //! source gives this asker.
@@ -11,13 +11,11 @@ use crate::commands::{AT_BOARD, AT_BOARDS, AT_CARD, Asker, board_named, offered}
 use crate::core_conv::problem_of;
 use crate::errors::{UNKNOWN_FORM, UNKNOWN_SCOPE, problem, rpc_error};
 use crate::forms::{CARD_FIELDS, limit_of, serves_cards, serves_rows, unknown_form_why};
+use crate::lanes::{LANES, lane_rows};
 use crate::rules::{Act, BoardRules};
 
 /// The scope that selects the board list of `rows@1.0.0`.
 pub(crate) const BOARDS: &str = "boards";
-
-/// The scope prefix of the columns of one board (`lanes:column:<board>`), as the planning module names it.
-pub(crate) const COLUMNS: &str = "lanes:column:";
 
 /// One record: its id and its values.
 pub(crate) struct Row {
@@ -83,28 +81,6 @@ async fn cards(repo: &BoardRepo, asker: Asker<'_>, scope: &str) -> capnp::Result
     Ok(out)
 }
 
-/// The columns of ONE board, also the empty ones: what a dialog offers to choose a column from (moved from the planning
-/// module, `lanes.rs`, the axis `column`).
-async fn column_rows(repo: &BoardRepo, asker: Asker<'_>, board: &str) -> capnp::Result<Vec<Row>> {
-    let boards = boards_for(repo, asker.rules, asker.who).await;
-    let boards = boards.map_err(rpc_error)?;
-    let entry = board_named(&boards, board).map_err(|p| p.into_error())?;
-    Ok(entry
-        .board
-        .columns
-        .iter()
-        .enumerate()
-        .map(|(at, c)| Row {
-            id: c.id.clone(),
-            values: vec![
-                ("label".to_owned(), c.name.clone()),
-                ("order".to_owned(), at.to_string()),
-                ("axis".to_owned(), "column".to_owned()),
-            ],
-        })
-        .collect())
-}
-
 /// The boards, by name.
 async fn board_rows(repo: &BoardRepo, asker: Asker<'_>) -> capnp::Result<Vec<Row>> {
     let boards = boards_for(repo, asker.rules, asker.who).await;
@@ -137,12 +113,8 @@ pub(crate) async fn page_data(
             offered(AT_CARD),
             Vec::new(),
         )
-    } else if let Some(board) = scope.strip_prefix(COLUMNS).filter(|_| serves_rows(form)) {
-        (
-            column_rows(repo, asker, board).await?,
-            Vec::new(),
-            Vec::new(),
-        )
+    } else if let Some(lanes) = scope.strip_prefix(LANES).filter(|_| serves_rows(form)) {
+        (lane_rows(repo, asker, lanes).await?, Vec::new(), Vec::new())
     } else if serves_rows(form) {
         if !scope.is_empty() && scope != BOARDS {
             let why = format!("the rows of this module have the scope {BOARDS:?}");
