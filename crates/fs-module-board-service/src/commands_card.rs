@@ -8,6 +8,7 @@ use fs_module_board::{BoardRepo, Boards};
 use fs_rpc::run_to_end;
 
 use crate::args::{Pairs, check_uid, take, take_neighbour, text_args};
+use crate::cards::no_fields;
 use crate::commands::{AT_CARD, Asker, BoardCommand, Ran, board_named};
 use crate::core_conv::problem_of;
 use crate::errors::{Failure, INTERNAL, REJECTED, UNKNOWN_RECORD, boxed, to_problem};
@@ -41,7 +42,10 @@ impl BoardCommand for MoveCard {
         let boards = repo.boards().await.map_err(to_problem)?;
         let entry = board_named(&boards, &board)?;
         let (id, revision) = (entry.id, entry.revision());
-        let seen = asker.cards.seen(asker.who, &entry.board).await;
+        let seen = asker
+            .cards
+            .seen(asker.who, &entry.board, &no_fields())
+            .await;
         let seen = seen.map_err(problem_of)?;
         if !seen.ids().contains(record) {
             let why = format!("no card {record:?} on this board");

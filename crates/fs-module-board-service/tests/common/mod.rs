@@ -12,13 +12,14 @@ use std::sync::Arc;
 use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource};
 use fs_interfaces::board_capnp::boards;
 use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::Value;
+use fs_interfaces::module::{Actor, Value};
 use fs_interfaces::object::{Keyed, ObjectRef, Reply};
 use fs_interfaces::owner::LocalOwner as _;
 use fs_interfaces::owner::fake::FixedOwner;
 use fs_module_board::BoardRepo;
 use fs_module_board_service::{Board, Cards};
 use fs_objects::{Store, TursoStore};
+use fs_types::{BasicValue as _, PersonRef, Reference};
 use tokio::sync::oneshot;
 
 /// The cards the fake source gives; a test hides one by taking it out.
@@ -41,7 +42,8 @@ impl CardSource for Fake {
         let ids = self.0.borrow().clone();
         let cards = ids.iter().map(|id| {
             let mut card = Card::new(ObjectRef::new("Task", id), "needs-action");
-            card.values = vec![Value::new("title", id)];
+            // `secret` is a field no form asks for: a source that over-delivers
+            card.values = vec![Value::new("title", id), Value::new("secret", id)];
             card
         });
         let page = CardPage::new(cards.collect(), "");
@@ -49,9 +51,30 @@ impl CardSource for Fake {
     }
 }
 
+/// Who the NEXT connection is; a test changes it between two connections.
+pub type Identity = Rc<RefCell<(Actor, PersonRef)>>;
+
+pub fn owner() -> PersonRef {
+    FixedOwner(fs_objects::testing::owner()).owner().unwrap()
+}
+
+pub fn other() -> PersonRef {
+    let mut other = owner();
+    other.id = Reference::parse("urn:uuid:01900000-0000-7000-8000-00000000000b").unwrap();
+    other
+}
+
 pub async fn serve(dir: &Path, source: Visible) -> (PathBuf, oneshot::Sender<()>) {
-    let owner = FixedOwner(fs_objects::testing::owner()).owner().unwrap();
-    let person = owner.clone();
+    let identity = Rc::new(RefCell::new((Actor::Person, owner())));
+    serve_as(dir, source, identity).await
+}
+
+pub async fn serve_as(
+    dir: &Path,
+    source: Visible,
+    identity: Identity,
+) -> (PathBuf, oneshot::Sender<()>) {
+    let owner = owner();
     let options = fs_objects::OpenOptions::default().with_owner(owner.clone());
     let store = TursoStore::open_with(dir.join("objects.db"), options)
         .await
@@ -62,9 +85,11 @@ pub async fn serve(dir: &Path, source: Visible) -> (PathBuf, oneshot::Sender<()>
     let bound = fs_rpc::bind_socket(&socket).await.unwrap();
     let (stop, stopped) = oneshot::channel::<()>();
     tokio::task::spawn_local(async move {
-        let person_of = move |_: &fs_rpc::Caller| Some(person.clone());
+        let who = identity.clone();
+        let actor = move |_: &fs_rpc::Caller| who.borrow().0;
+        let person_of = move |_: &fs_rpc::Caller| Some(identity.borrow().1.clone());
         let cards = Cards::new(vec![Box::new(Fake(source))]);
-        let service = Board::new(repo, cards, person_of, |_| {});
+        let service = Board::with_actor(repo, cards, actor, person_of, |_| {});
         let _ = fs_rpc::serve_callers(bound, service, async {
             let _ = stopped.await;
         })

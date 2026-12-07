@@ -18,7 +18,7 @@ use fs_interfaces::module::{
     Follow, Invocation, ModuleCore, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef,
     Value,
 };
-use fs_module_board::{BoardRepo, Boards};
+use fs_module_board::BoardRepo;
 use fs_objects::{ActivityId, Origin};
 use tokio::task::JoinHandle;
 
@@ -32,9 +32,9 @@ use crate::errors::{
 };
 use crate::feed::pump;
 use crate::forms::{LEVEL, PROVIDER, limit_of, offset_of, serves_cards, unknown_form_why};
-use crate::pages::page_data;
+use crate::pages::{boards_for, page_data};
 use crate::root::actor_iri;
-use crate::rules::BoardRules;
+use crate::rules::{Act, BoardRules};
 
 /// The board module over one store.
 pub struct BoardCore {
@@ -113,6 +113,7 @@ impl ModuleCore for BoardCore {
         let asker = Asker {
             cards: &self.cards,
             who: cx,
+            rules: &self.rules,
         };
         let data = page_data(&repo, asker, &q.form, &q.scope, skip, q.limit)
             .await
@@ -163,6 +164,7 @@ impl ModuleCore for BoardCore {
         let asker = Asker {
             cards: &self.cards,
             who: cx,
+            rules: &self.rules,
         };
         match handler.run(&repo, asker, &record, args, expect).await {
             Ok(Ran::Done(done)) => {
@@ -258,8 +260,7 @@ impl ModuleCore for BoardCore {
             return Ok(String::new());
         }
         let repo = self.handle(cx, None, &[])?;
-        let boards = repo
-            .boards()
+        let boards = boards_for(&repo, &self.rules, cx)
             .await
             .map_err(|e| refusal_of_error(&rpc_error(e)))?;
         // 404 for a name that is no board (409 for a name two boards have): never passed through
@@ -268,7 +269,10 @@ impl ModuleCore for BoardCore {
             .map_err(|p| refusal_of(&p))
     }
 
-    fn follows(&self, _cx: &Context, form: &str, scope: &str) -> Result<Follow, Refusal> {
+    fn follows(&self, cx: &Context, form: &str, scope: &str) -> Result<Follow, Refusal> {
+        if !self.rules.allows(cx, Act::See) {
+            return Err(Refusal::forbidden("not-owner"));
+        }
         if !form.is_empty() && !serves_cards(form) {
             return Err(refusal_of(&problem(UNKNOWN_FORM, unknown_form_why(), 404)));
         }

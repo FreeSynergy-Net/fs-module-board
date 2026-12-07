@@ -32,6 +32,8 @@ pub(crate) enum Act {
     Edit,
     /// The places of the cards.
     Move,
+    /// Taking a column away, which takes the places in it along, also those of cards the asker does not see.
+    Remove,
 }
 
 /// What one sort of asker may do.
@@ -41,7 +43,7 @@ struct Profile {
 
 /// The owner of the store, as a person.
 const OWNER: Profile = Profile {
-    may: &[Act::See, Act::Fields, Act::Edit, Act::Move],
+    may: &[Act::See, Act::Fields, Act::Edit, Act::Move, Act::Remove],
 };
 /// A bot that acts for the owner.
 const OWNER_BOT: Profile = Profile { may: &[Act::See] };
@@ -53,6 +55,7 @@ fn act_of(command: &str) -> Act {
     match command {
         fs_rpc::READ_COMMAND | fs_rpc::WATCH_COMMAND => Act::See,
         "card.move" => Act::Move,
+        "column.remove" => Act::Remove,
         _ => Act::Edit,
     }
 }

@@ -32,6 +32,11 @@ impl Seen {
     }
 }
 
+/// No field of a card: references only.
+pub(crate) fn no_fields() -> Disclosure {
+    Disclosure::only(Vec::<String>::new())
+}
+
 /// The card sources by kind and the column source.
 pub struct Cards {
     sources: Registry<dyn CardSource>,
@@ -81,13 +86,14 @@ impl Cards {
         &self,
         who: &Context,
         source: &AskSource,
+        asked: &Disclosure,
     ) -> Result<Vec<fs_interfaces::board::Card>, Refusal> {
         let from = self.source_of(&source.kind).map_err(refused)?;
         let mut out = Vec::new();
         let mut cursor = String::new();
         loop {
             let ask = CardAsk::new(who, source)
-                .asking(Disclosure::everything())
+                .asking(asked.clone())
                 .page(&cursor, 0);
             let page = from.cards(ask).await?;
             out.extend(page.cards);
@@ -100,7 +106,12 @@ impl Cards {
 
     /// The cards of `board` for `who`: those its source picks, and the placed ones the source gives this asker. A bot gets
     /// the placed references and nothing of the owner module (until a forwarded sender exists).
-    pub(crate) async fn seen(&self, who: &Context, board: &Board) -> Result<Seen, Refusal> {
+    pub(crate) async fn seen(
+        &self,
+        who: &Context,
+        board: &Board,
+        asked: &Disclosure,
+    ) -> Result<Seen, Refusal> {
         let kind = kind_of(board);
         let mut seen = Seen::default();
         if who.actor != Actor::Person {
@@ -119,12 +130,13 @@ impl Cards {
             return Ok(seen);
         };
         let every = AskSource::new(&stored.kind, &stored.by);
-        let known = self.all(who, &every).await?;
+        let known = self.all(who, &every, asked).await?;
         let picked: Option<BTreeSet<String>> = match &stored.filter {
             None => None,
             Some(filter) => {
                 let filter: ConditionSpec = condition_of(filter);
-                let some = self.all(who, &every.clone().filtered(filter)).await?;
+                let some = every.clone().filtered(filter);
+                let some = self.all(who, &some, &no_fields()).await?;
                 Some(some.iter().map(|c| c.object.id().to_owned()).collect())
             }
         };
@@ -135,7 +147,10 @@ impl Cards {
             if card.object.kind() != kind || !on_it {
                 continue;
             }
-            seen.fields.insert(id.clone(), card.values);
+            // a source that gives more than was asked is not passed on
+            let mut values = card.values;
+            values.retain(|v| asked.shows(&v.path));
+            seen.fields.insert(id.clone(), values);
             seen.cards.push(Card {
                 kind: kind.to_owned(),
                 id,

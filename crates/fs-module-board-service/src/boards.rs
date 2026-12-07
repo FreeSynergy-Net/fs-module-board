@@ -2,21 +2,24 @@
 //!
 //! Pattern: Adapter — create, list, layout, editColumns (compare-and-set on the revision) and moveCard. Capabilities:
 //! board.open (list, layout), board.create (create), column.create and column.limit (editColumns), card.move (moveCard).
-//! Every answer is made from the cards THIS caller sees, and a write names only such cards. Rights on the board itself are
-//! not asked here (open: B-6).
+//! Every answer is made from the cards THIS caller sees, and a write names only such cards. The rights on the board are
+//! asked from `BoardRules`, the same object the form is guarded by.
 
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use fs_interfaces::board_capnp::boards;
-use fs_interfaces::module::{Actor, Context, Refusal};
+use fs_interfaces::module::{Ask, Context, Refusal, RightsRules as _};
 use fs_module_board::model::{Board, Column};
 use fs_module_board::{BoardEntry, BoardRepo, Boards, Error, Revision};
 use fs_objects::ObjectId;
 use fs_rpc::run_to_end;
+use fs_types::Utc;
 
-use crate::cards::{Cards, Seen, standard_columns};
+use crate::cards::{Cards, Seen, no_fields, standard_columns};
 use crate::errors::{rejected, rpc_error};
+use crate::pages::boards_for;
+use crate::rules::{Act, BoardRules};
 use crate::source::{self, kind_of};
 use crate::wire::{
     count, read_column, read_id, read_order, read_source, write_board, write_layout,
@@ -25,6 +28,7 @@ use crate::wire::{
 pub(crate) struct BoardsImpl {
     pub(crate) repo: BoardRepo,
     pub(crate) cards: Rc<Cards>,
+    pub(crate) rules: BoardRules,
     /// Who is on this connection; `None` = no known person, who gets nothing.
     pub(crate) who: Option<Context>,
 }
@@ -46,14 +50,36 @@ impl BoardsImpl {
             .ok_or_else(|| rejected("this connection has no known person"))
     }
 
+    /// The rules say yes to `command` for this caller.
+    fn permit(&self, command: &str) -> Done {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+        let ask = Ask::new(self.who()?, command, None, Utc::from_millis(now));
+        if self.rules.may(&ask).is_allowed() {
+            Ok(())
+        } else {
+            Err(rejected("forbidden: this caller may not do that"))
+        }
+    }
+
+    /// The board for this caller: one they may not see is the same as one that does not exist.
+    async fn shown(&self, id: ObjectId) -> capnp::Result<BoardEntry> {
+        if !self.rules.allows(self.who()?, Act::See) {
+            return Err(rpc_error(Error::NotFound(id)));
+        }
+        self.stored(id).await
+    }
+
     async fn stored(&self, id: ObjectId) -> capnp::Result<BoardEntry> {
         let found = self.repo.board_get(id).await.map_err(rpc_error)?;
         found.ok_or_else(|| rpc_error(Error::NotFound(id)))
     }
 
     async fn seen(&self, board: &Board) -> capnp::Result<Seen> {
+        // the contract carries references only, so no field is asked
         self.cards
-            .seen(self.who()?, board)
+            .seen(self.who()?, board, &no_fields())
             .await
             .map_err(refusal_error)
     }
@@ -77,6 +103,7 @@ impl boards::Server for BoardsImpl {
         params: boards::CreateParams,
         mut results: boards::CreateResults,
     ) -> Done {
+        self.permit("board.create")?;
         let p = params.get()?;
         let name = p.get_name()?.to_string()?;
         let sources = p
@@ -110,8 +137,8 @@ impl boards::Server for BoardsImpl {
         _params: boards::ListParams,
         mut results: boards::ListResults,
     ) -> Done {
-        self.who()?;
-        let entries = self.repo.boards().await.map_err(rpc_error)?;
+        let entries = boards_for(&self.repo, &self.rules, self.who()?).await;
+        let entries = entries.map_err(rpc_error)?;
         let mut seen = Vec::new();
         for entry in &entries {
             seen.push(self.seen(&entry.board).await?.ids());
@@ -129,7 +156,7 @@ impl boards::Server for BoardsImpl {
         mut results: boards::LayoutResults,
     ) -> Done {
         let id = read_id(params.get()?.get_id()?)?;
-        let entry = self.stored(id).await?;
+        let entry = self.shown(id).await?;
         let seen = self.seen(&entry.board).await?;
         let layout = self.cards.layout(self.who()?, &entry.board, &seen).await;
         let layout = layout.map_err(refusal_error)?;
@@ -151,16 +178,16 @@ impl boards::Server for BoardsImpl {
             .collect::<capnp::Result<_>>()?;
         let order = read_order(p.get_order()?)?;
         // The name and the sources stay as stored; only columns and places are replaced here.
-        let current = self.stored(id).await?;
-        let who = self.who()?;
-        // A removed column takes the places in it along, also hidden ones: only the owner of the board removes one.
+        let current = self.shown(id).await?;
+        self.permit("column.limit")?;
+        self.permit("card.move")?;
         let removes = current
             .board
             .columns
             .iter()
             .any(|old| !columns.iter().any(|new| new.id == old.id));
-        if removes && (who.actor != Actor::Person || who.person != *self.repo.owner()) {
-            return Err(rejected("only the owner of the board removes a column"));
+        if removes {
+            self.permit("column.remove")?;
         }
         let mut board = Board {
             columns,
@@ -189,7 +216,8 @@ impl boards::Server for BoardsImpl {
         crate::args::check_uid(&uid).map_err(|why| rejected(&why.detail))?;
         let column = p.get_column()?.to_string()?;
         let index = usize::try_from(p.get_index()).ok();
-        let current = self.stored(id).await?;
+        let current = self.shown(id).await?;
+        self.permit("card.move")?;
         source::fits(&current.board, &kind).map_err(rejected)?;
         let who = self.who()?;
         // Asked without the filter: a card the filter does not pick may be placed, one the source does not give may not.

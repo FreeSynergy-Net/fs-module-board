@@ -18,6 +18,22 @@ pub const FORM_CARDS: &str = "cards-in-columns@1.4.0";
 /// The list of the boards (type `Board`, scope `boards`).
 pub const FORM_ROWS: &str = "rows@1.0.0";
 
+/// The fields of a card `cards-in-columns` asks its owner module for (`catalog/forms.json` without the board's own).
+pub(crate) const CARD_FIELDS: [&str; 12] = [
+    "title",
+    "due",
+    "percentComplete",
+    "participants",
+    "keywords",
+    "description",
+    "color",
+    "estimatedDuration",
+    "priority",
+    "progress",
+    "assignee",
+    "timeZone",
+];
+
 /// The most records of one page.
 const PAGE_MAX: u32 = 500;
 

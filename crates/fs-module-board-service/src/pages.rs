@@ -3,12 +3,15 @@
 //! Pattern: Projection — records by the field names of `catalog/forms.json`. The cards and their fields are the ones the card
 //! source gives this asker.
 
-use fs_module_board::{BoardRepo, Boards};
+use fs_interfaces::module::Context;
+use fs_interfaces::object::Disclosure;
+use fs_module_board::{BoardEntry, BoardRepo, Boards};
 
 use crate::commands::{AT_BOARD, AT_BOARDS, AT_CARD, Asker, board_named, offered};
 use crate::core_conv::problem_of;
 use crate::errors::{UNKNOWN_FORM, UNKNOWN_SCOPE, problem, rpc_error};
-use crate::forms::{limit_of, serves_cards, serves_rows, unknown_form_why};
+use crate::forms::{CARD_FIELDS, limit_of, serves_cards, serves_rows, unknown_form_why};
+use crate::rules::{Act, BoardRules};
 
 /// The scope that selects the board list of `rows@1.0.0`.
 pub(crate) const BOARDS: &str = "boards";
@@ -30,9 +33,24 @@ pub(crate) struct PageData {
     pub(crate) on_set: Vec<&'static str>,
 }
 
+/// The boards `who` may see; none for somebody without the right, so a name or id says nothing to them.
+pub(crate) async fn boards_for(
+    repo: &BoardRepo,
+    rules: &BoardRules,
+    who: &Context,
+) -> fs_module_board::Result<Vec<BoardEntry>> {
+    if rules.allows(who, Act::See) {
+        repo.boards().await
+    } else {
+        Ok(Vec::new())
+    }
+}
+
 /// The cards of the boards in `scope` (empty = every board), column by column, as `asker` sees them.
 async fn cards(repo: &BoardRepo, asker: Asker<'_>, scope: &str) -> capnp::Result<Vec<Row>> {
-    let boards = repo.boards().await.map_err(rpc_error)?;
+    let boards = boards_for(repo, asker.rules, asker.who).await;
+    let boards = boards.map_err(rpc_error)?;
+    let wanted = Disclosure::only(CARD_FIELDS);
     let chosen = if scope.is_empty() {
         boards.iter().collect()
     } else {
@@ -41,7 +59,7 @@ async fn cards(repo: &BoardRepo, asker: Asker<'_>, scope: &str) -> capnp::Result
     let failed = |r| problem_of(r).into_error();
     let mut out = Vec::new();
     for entry in chosen {
-        let seen = asker.cards.seen(asker.who, &entry.board).await;
+        let seen = asker.cards.seen(asker.who, &entry.board, &wanted).await;
         let seen = seen.map_err(failed)?;
         let layout = asker.cards.layout(asker.who, &entry.board, &seen).await;
         for column in layout.map_err(failed)?.columns {
@@ -67,8 +85,9 @@ async fn cards(repo: &BoardRepo, asker: Asker<'_>, scope: &str) -> capnp::Result
 
 /// The columns of ONE board, also the empty ones: what a dialog offers to choose a column from (moved from the planning
 /// module, `lanes.rs`, the axis `column`).
-async fn column_rows(repo: &BoardRepo, board: &str) -> capnp::Result<Vec<Row>> {
-    let boards = repo.boards().await.map_err(rpc_error)?;
+async fn column_rows(repo: &BoardRepo, asker: Asker<'_>, board: &str) -> capnp::Result<Vec<Row>> {
+    let boards = boards_for(repo, asker.rules, asker.who).await;
+    let boards = boards.map_err(rpc_error)?;
     let entry = board_named(&boards, board).map_err(|p| p.into_error())?;
     Ok(entry
         .board
@@ -87,8 +106,9 @@ async fn column_rows(repo: &BoardRepo, board: &str) -> capnp::Result<Vec<Row>> {
 }
 
 /// The boards, by name.
-async fn board_rows(repo: &BoardRepo) -> capnp::Result<Vec<Row>> {
-    let boards = repo.boards().await.map_err(rpc_error)?;
+async fn board_rows(repo: &BoardRepo, asker: Asker<'_>) -> capnp::Result<Vec<Row>> {
+    let boards = boards_for(repo, asker.rules, asker.who).await;
+    let boards = boards.map_err(rpc_error)?;
     Ok(boards
         .iter()
         .enumerate()
@@ -118,14 +138,18 @@ pub(crate) async fn page_data(
             Vec::new(),
         )
     } else if let Some(board) = scope.strip_prefix(COLUMNS).filter(|_| serves_rows(form)) {
-        (column_rows(repo, board).await?, Vec::new(), Vec::new())
+        (
+            column_rows(repo, asker, board).await?,
+            Vec::new(),
+            Vec::new(),
+        )
     } else if serves_rows(form) {
         if !scope.is_empty() && scope != BOARDS {
             let why = format!("the rows of this module have the scope {BOARDS:?}");
             return Err(problem(UNKNOWN_SCOPE, why, 404).into_error());
         }
         (
-            board_rows(repo).await?,
+            board_rows(repo, asker).await?,
             offered(AT_BOARD),
             offered(AT_BOARDS),
         )

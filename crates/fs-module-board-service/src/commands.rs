@@ -14,6 +14,7 @@ use crate::commands_board::{CreateBoard, DeleteBoard, RenameBoard};
 use crate::commands_card::MoveCard;
 use crate::commands_column::{CreateColumn, LimitColumn};
 use crate::errors::{Failure, REJECTED, UNKNOWN_RECORD, UNKNOWN_SCOPE, boxed, step_reused};
+use crate::rules::BoardRules;
 
 /// Where a command is offered: at a card, at a board record, or at the list of boards (a new one).
 pub(crate) const AT_CARD: &str = "card";
@@ -25,6 +26,7 @@ pub(crate) const AT_BOARDS: &str = "boards";
 pub(crate) struct Asker<'a> {
     pub(crate) cards: &'a Cards,
     pub(crate) who: &'a Context,
+    pub(crate) rules: &'a BoardRules,
 }
 
 /// Pattern: Command — one command of the board module.

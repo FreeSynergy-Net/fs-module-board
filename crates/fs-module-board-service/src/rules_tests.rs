@@ -72,3 +72,23 @@ fn who_may_see_edit_and_move() {
         );
     }
 }
+
+#[test]
+fn every_field_of_the_card_form_is_the_boards_own_or_asked_of_the_card() {
+    let forms: serde_json::Value =
+        serde_json::from_str(include_str!("../../../catalog/forms.json")).unwrap();
+    let card = forms
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["type"] == "Card");
+    for field in card.unwrap()["fields"].as_object().unwrap().keys() {
+        let own = super::BOARD_FIELDS.contains(&field.as_str());
+        let asked = crate::forms::CARD_FIELDS.contains(&field.as_str());
+        let argument = field == "after" || field == "before";
+        assert!(
+            usize::from(own) + usize::from(asked) + usize::from(argument) == 1,
+            "{field}"
+        );
+    }
+}

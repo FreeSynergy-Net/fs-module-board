@@ -11,13 +11,14 @@ use fs_interfaces::board_capnp::boards;
 use fs_interfaces::module::{Caller as WhoCaller, Context};
 use fs_module_board::BoardRepo;
 use fs_rpc::{
-    ActorOfConnection as _, Caller, CallerError, Guarded, OsUserIsPerson, PerConnection,
+    ActorOfConnection, Caller, CallerError, Guarded, OsUserIsPerson, PerConnection,
     PersonOfConnection, Ports, with_form_source,
 };
 
 use crate::boards::BoardsImpl;
 use crate::cards::Cards;
 use crate::core::BoardCore;
+use crate::rules::BoardRules;
 
 /// The actor written to the log and to `attributedTo` for a caller: from the system's id of the caller only.
 #[must_use]
@@ -36,6 +37,7 @@ pub struct Board {
     guarded: Guarded<BoardCore>,
     cards: Rc<Cards>,
     person: Rc<dyn PersonOfConnection>,
+    actor: Rc<dyn ActorOfConnection>,
     refused: Rc<dyn Fn(&CallerError)>,
 }
 
@@ -51,15 +53,34 @@ impl Board {
         person: impl PersonOfConnection + 'static,
         refused: impl Fn(&CallerError) + 'static,
     ) -> Self {
+        Self::with_actor(repo, cards, OsUserIsPerson, person, refused)
+    }
+
+    /// [`Board::new`] where `actor` says whether a connection is a person or a bot.
+    ///
+    /// # Panics
+    /// As [`Board::new`].
+    pub fn with_actor(
+        repo: BoardRepo,
+        cards: Cards,
+        actor: impl ActorOfConnection + 'static,
+        person: impl PersonOfConnection + 'static,
+        refused: impl Fn(&CallerError) + 'static,
+    ) -> Self {
         let cards = Rc::new(cards);
         let person: Rc<dyn PersonOfConnection> = Rc::new(person);
         let core = BoardCore::new(repo.clone(), cards.clone());
-        let of_guarded = person.clone();
-        let ports = Ports::new(OsUserIsPerson, move |c: &Caller| of_guarded.person(c));
+        let actor: Rc<dyn ActorOfConnection> = Rc::new(actor);
+        let (of_person, of_actor) = (person.clone(), actor.clone());
+        let ports = Ports::new(
+            move |c: &Caller| of_actor.actor(c),
+            move |c: &Caller| of_person.person(c),
+        );
         Self {
             guarded: Guarded::new(core, ports),
             cards,
             person,
+            actor,
             repo,
             refused: Rc::new(refused),
         }
@@ -75,9 +96,10 @@ impl PerConnection for Board {
                 system_id: caller.id().to_owned(),
                 system_name: caller.name().map(str::to_owned),
             };
-            Context::from_connection(from, OsUserIsPerson.actor(caller), person)
+            Context::from_connection(from, self.actor.actor(caller), person)
         });
         let contract = new_client::<boards::Client, _>(BoardsImpl {
+            rules: BoardRules::new(repo.owner().clone()),
             repo,
             cards: self.cards.clone(),
             who,

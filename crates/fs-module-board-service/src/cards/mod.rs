@@ -11,6 +11,6 @@ mod standard;
 mod task;
 
 pub use registry::Cards;
-pub(crate) use registry::Seen;
+pub(crate) use registry::{Seen, no_fields};
 pub(crate) use standard::standard_columns;
 pub use task::TaskCards;
