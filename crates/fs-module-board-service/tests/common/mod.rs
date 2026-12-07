@@ -51,6 +51,11 @@ impl CardSource for Fake {
     }
 }
 
+/// The card sources of a test: the fake tasks.
+pub fn fake_cards(source: Visible) -> Cards {
+    Cards::new(vec![Box::new(Fake(source))])
+}
+
 /// Who the NEXT connection is; a test changes it between two connections.
 pub type Identity = Rc<RefCell<(Actor, PersonRef)>>;
 
@@ -88,7 +93,7 @@ pub async fn serve_as(
         let who = identity.clone();
         let actor = move |_: &fs_rpc::Caller| who.borrow().0;
         let person_of = move |_: &fs_rpc::Caller| Some(identity.borrow().1.clone());
-        let cards = Cards::new(vec![Box::new(Fake(source))]);
+        let cards = fake_cards(source);
         let service = Board::with_actor(repo, cards, actor, person_of, |_| {});
         let _ = fs_rpc::serve_callers(bound, service, async {
             let _ = stopped.await;

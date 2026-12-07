@@ -22,6 +22,21 @@ pub struct Seat {
     _hold: Box<dyn std::any::Any>,
 }
 
+impl Seat {
+    /// The contract and the form on `socket`.
+    pub async fn connect(socket: &Path) -> Self {
+        let contract = fs_rpc::connect::<boards::Client>(socket).await.unwrap();
+        let form = fs_rpc::connect::<form_source::Client>(socket)
+            .await
+            .unwrap();
+        Seat {
+            contract: contract.client.clone(),
+            form: form.client.clone(),
+            _hold: Box::new((contract, form)),
+        }
+    }
+}
+
 pub struct World {
     socket: PathBuf,
     identity: Identity,
@@ -55,19 +70,10 @@ impl World {
     /// A new connection of this asker (answered once, so the service has seen who it is).
     pub async fn seat(&self, actor: Actor, person: PersonRef) -> Seat {
         *self.identity.borrow_mut() = (actor, person);
-        let contract = fs_rpc::connect::<boards::Client>(&self.socket)
-            .await
-            .unwrap();
-        let form = fs_rpc::connect::<form_source::Client>(&self.socket)
-            .await
-            .unwrap();
-        let _ = contract.client.list_request().send().promise.await;
-        form.client.hello_request().send().promise.await.unwrap();
-        Seat {
-            contract: contract.client.clone(),
-            form: form.client.clone(),
-            _hold: Box::new((contract, form)),
-        }
+        let seat = Seat::connect(&self.socket).await;
+        let _ = seat.contract.list_request().send().promise.await;
+        seat.form.hello_request().send().promise.await.unwrap();
+        seat
     }
 }
 

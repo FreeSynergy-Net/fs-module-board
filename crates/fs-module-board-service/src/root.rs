@@ -2,17 +2,17 @@
 //!
 //! Pattern: Factory + Adapter — `Board` builds, for every connection, `Boards` (contract `board.capnp`) over a view of the
 //! store written AS THE CALLER of that connection (the system says who it is, never a field a client sends); next to it, on
-//! the same capability, `FormSource` is served by `Guarded<BoardCore>`.
+//! the same capability, `FormSource` is served by `Guarded<BoardCore>`. Both doors get the ONE seat of the connection
+//! (`Ports::seat`), so the profile step is asked at both and the connection is one.
 
 use std::rc::Rc;
 
 use capnp_rpc::new_client;
 use fs_interfaces::board_capnp::boards;
-use fs_interfaces::module::{Caller as WhoCaller, Context};
 use fs_module_board::BoardRepo;
 use fs_rpc::{
     ActorOfConnection, Caller, CallerError, Guarded, OsUserIsPerson, PerConnection,
-    PersonOfConnection, Ports, with_form_source,
+    PersonOfConnection, Ports, Run, with_form_source,
 };
 
 use crate::boards::BoardsImpl;
@@ -36,8 +36,6 @@ pub struct Board {
     repo: BoardRepo,
     guarded: Guarded<BoardCore>,
     cards: Rc<Cards>,
-    person: Rc<dyn PersonOfConnection>,
-    actor: Rc<dyn ActorOfConnection>,
     refused: Rc<dyn Fn(&CallerError)>,
 }
 
@@ -67,45 +65,73 @@ impl Board {
         person: impl PersonOfConnection + 'static,
         refused: impl Fn(&CallerError) + 'static,
     ) -> Self {
+        Self::with_ports(repo, cards, Ports::new(actor, person), refused)
+    }
+
+    /// [`Board::new`] with the whole ports of the wrapper: a host that has a store of profiles or conditions wires them here.
+    ///
+    /// # Panics
+    /// As [`Board::new`].
+    pub fn with_ports(
+        repo: BoardRepo,
+        cards: Cards,
+        ports: Ports,
+        refused: impl Fn(&CallerError) + 'static,
+    ) -> Self {
         let cards = Rc::new(cards);
-        let person: Rc<dyn PersonOfConnection> = Rc::new(person);
         let core = BoardCore::new(repo.clone(), cards.clone());
-        let actor: Rc<dyn ActorOfConnection> = Rc::new(actor);
-        let (of_person, of_actor) = (person.clone(), actor.clone());
-        let ports = Ports::new(
-            move |c: &Caller| of_actor.actor(c),
-            move |c: &Caller| of_person.person(c),
-        );
         Self {
             guarded: Guarded::new(core, ports),
             cards,
-            person,
-            actor,
             repo,
             refused: Rc::new(refused),
         }
+    }
+
+    /// The door of ONE run: serve it on a listener only that run can reach (as `Guarded::door`). Every connection of it is a
+    /// seat of that run, at the contract and at the form. The public socket never makes one.
+    #[must_use]
+    pub fn door(self, run: Rc<Run>) -> BoardRunDoor {
+        BoardRunDoor { of: self, run }
+    }
+
+    /// Both doors of one connection over its ONE seat.
+    fn open(&self, caller: &Caller, run: Option<Rc<Run>>) -> capnp::capability::Client {
+        let repo = self.repo.as_actor(actor_of(caller));
+        let ports = self.guarded.ports();
+        let seat = ports.seat(caller, run).map(Rc::new);
+        let form = self.guarded.connect_seat(seat.clone());
+        let contract = new_client::<boards::Client, _>(BoardsImpl {
+            rules: BoardRules::new(repo.owner().clone()),
+            repo,
+            cards: self.cards.clone(),
+            ports: ports.clone(),
+            seat,
+        })
+        .client;
+        with_form_source(contract, form)
+    }
+}
+
+/// Pattern: Factory per connection - every connection of this door is a seat of one run.
+pub struct BoardRunDoor {
+    of: Board,
+    run: Rc<Run>,
+}
+
+impl PerConnection for BoardRunDoor {
+    fn bootstrap(&mut self, caller: &Caller) -> capnp::capability::Client {
+        self.of.open(caller, Some(self.run.clone()))
+    }
+
+    fn refused(&mut self, why: &CallerError) {
+        (self.of.refused)(why);
     }
 }
 
 impl PerConnection for Board {
     fn bootstrap(&mut self, caller: &Caller) -> capnp::capability::Client {
-        let repo = self.repo.as_actor(actor_of(caller));
-        let form = self.guarded.connect(caller);
-        let who = self.person.person(caller).map(|person| {
-            let from = WhoCaller::Connection {
-                system_id: caller.id().to_owned(),
-                system_name: caller.name().map(str::to_owned),
-            };
-            Context::from_connection(from, self.actor.actor(caller), person)
-        });
-        let contract = new_client::<boards::Client, _>(BoardsImpl {
-            rules: BoardRules::new(repo.owner().clone()),
-            repo,
-            cards: self.cards.clone(),
-            who,
-        })
-        .client;
-        with_form_source(contract, form)
+        self.open(caller, None)
     }
 
     fn refused(&mut self, why: &CallerError) {

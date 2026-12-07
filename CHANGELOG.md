@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (board-door)
+
+- Security: every method of the contract `board.capnp` now asks the profile of the connection (`fs_rpc::Ports::clears`) before the rights of the board and the store, on the one seat it shares with the form. A bot without a run gets nothing at either door. `editColumns` that adds a column asks `column.create`.
+- New `Board::with_ports` and `Board::door` (the door of one run). Needs the fs-rpc release with run seats; it does not build against fs-rpc 0.4.0 of the registry. Written with AI help (Claude Sonnet 5.5, worker).
+
 ## Unreleased (board-package)
 
 - Package: `release.yml` (RPM `fs-module-board` and Windows MSI on a version tag), `windows.yml`, `semver.yml`, CI pinned to fs-tool-release `2a63db92`. Written with AI help (Claude Sonnet 5.5, worker).
