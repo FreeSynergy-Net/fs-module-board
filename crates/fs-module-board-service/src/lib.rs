@@ -44,7 +44,7 @@ pub use core::BoardCore;
 pub use describe::BoardType;
 pub use forms::{FORM_CARDS, FORM_ROWS, LEVEL, PROVIDER};
 pub use person_owner::person_owner;
-pub use root::{Board, actor_of};
+pub use root::{Board, BoardRunDoor, actor_of};
 pub use rules::BoardRules;
 pub use serve::{PROGRAM, serve_command, serve_waiting, serve_with};
 pub use wait_owner::{OWNER_RETRY_EVERY, OWNER_RETRY_FOR, wait_for_owner};

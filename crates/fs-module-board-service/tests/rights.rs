@@ -52,35 +52,32 @@ fn see_lists_and_pages_per_asker() {
         assert!(own[0].1.contains(&"title".to_owned()), "{own:?}");
         assert!(!own[0].1.contains(&"secret".to_owned()), "{own:?}");
         for (name, actor, person) in others() {
-            let sees = actor == Actor::Bot && person == common::owner();
+            // a bot without a run has no profile: no door answers it (`doors.rs` has the bot inside a run)
+            let answers = actor == Actor::Person;
             let seat: Seat = world.seat(actor, person).await;
-            assert_eq!(columns_of(&seat, id).await.is_ok(), sees, "{name} layout");
-            let list = seat.contract.list_request().send().promise.await.unwrap();
-            let boards = list.get().unwrap().get_boards().unwrap().len();
-            assert_eq!(
-                boards,
-                u32::from(sees),
-                "{name} list, and with it the revision"
-            );
-            let cards = page(&seat, CARDS, "").await.unwrap();
-            assert_eq!(cards.len(), if sees { 3 } else { 0 }, "{name}");
-            for (_, paths) in cards {
-                assert!(!paths.contains(&"title".to_owned()), "{name}: {paths:?}");
-                assert!(!paths.contains(&"secret".to_owned()), "{name}: {paths:?}");
+            assert!(columns_of(&seat, id).await.is_err(), "{name} layout");
+            let list = seat.contract.list_request().send().promise.await;
+            assert_eq!(list.is_ok(), answers, "{name} list");
+            if let Ok(list) = list {
+                let boards = list.get().unwrap().get_boards().unwrap().len();
+                assert_eq!(boards, 0, "{name} list, and with it the revision");
             }
-            let rows = page(&seat, ROWS, "boards").await.unwrap();
-            assert_eq!(rows.len(), usize::from(sees), "{name} board list");
+            for (form, scope) in [(CARDS, ""), (ROWS, "boards")] {
+                let page = page(&seat, form, scope).await;
+                assert_eq!(page.is_ok(), answers, "{name} {scope}");
+                assert!(page.unwrap_or_default().is_empty(), "{name} {scope}");
+            }
             for scope in ["work", work.as_str()] {
-                assert_eq!(page(&seat, CARDS, scope).await.is_ok(), sees, "{name}");
+                assert!(page(&seat, CARDS, scope).await.is_err(), "{name}");
                 let columns = format!("lanes:column:{scope}");
-                assert_eq!(page(&seat, ROWS, &columns).await.is_ok(), sees, "{name}");
-                assert_eq!(watch(&seat, scope).await, sees, "{name} watch {scope}");
+                assert!(page(&seat, ROWS, &columns).await.is_err(), "{name}");
+                assert!(!watch(&seat, scope).await, "{name} watch {scope}");
             }
-            assert_eq!(watch(&seat, "").await, sees, "{name} watch all");
+            assert!(!watch(&seat, "").await, "{name} watch all");
             let mut changes = seat.form.changes_request();
             changes.get().set_limit(100);
             let changes = changes.send().promise.await;
-            assert_eq!(changes.is_ok(), sees, "{name} change feed");
+            assert!(changes.is_err(), "{name} change feed");
         }
     });
 }
