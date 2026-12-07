@@ -14,6 +14,8 @@ use crate::error::{Error, Result};
 /// Boards over an object store. Cheap to clone; clones share the write turn.
 #[derive(Clone)]
 pub struct BoardRepo {
+    /// The whole store, for the history (undo, changes, feed); none over the narrow traits.
+    pub(super) store: Option<Arc<dyn Store>>,
     pub(super) objects: Arc<dyn ObjectRepository>,
     pub(super) queries: Arc<dyn ObjectQuery>,
     /// Who writes, for whom, from where and in which step: every write of this handle goes through it (`write_by`).
@@ -29,8 +31,11 @@ impl BoardRepo {
     /// Boards over a whole [`Store`]. `actor` is the IRI of the acting person / program (written to the log), `owner` the
     /// owner of the store.
     pub fn new(store: Arc<dyn Store>, actor: impl Into<String>, owner: PersonRef) -> Self {
-        let adapter = Arc::new(StoreAdapter(store));
-        Self::with_backend(adapter.clone(), adapter, actor, owner)
+        let adapter = Arc::new(StoreAdapter(store.clone()));
+        Self {
+            store: Some(store),
+            ..Self::with_backend(adapter.clone(), adapter, actor, owner)
+        }
     }
 
     /// Boards over the narrow store traits only (a remote or fake backend can supply them).
@@ -41,6 +46,7 @@ impl BoardRepo {
         owner: PersonRef,
     ) -> Self {
         Self {
+            store: None,
             objects,
             queries,
             by: By::new(actor, owner),

@@ -1,0 +1,42 @@
+[package]
+name = "fs-module-board-service"
+description = "The board module as a service of FreeSynergy: one process per person, the contract board.capnp and the form cards-in-columns on a Unix socket, the actor from the connection only"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[lib]
+name = "fs_module_board_service"
+
+[[bin]]
+name = "fs-module-board-service"
+path = "src/main.rs"
+
+[dependencies]
+fs-module-board = { path = "../fs-module-board", version = "0.1.0", registry = "freesynergy" }
+# The contract `board.capnp` is not released yet: see the DEV-ONLY `[patch]` of the workspace.
+fs-interfaces = { version = "0.5.4", registry = "freesynergy" }
+fs-rpc = { version = "0.4", registry = "freesynergy" }
+fs-objects = { version = "0.1.1", registry = "freesynergy" }
+fs-types = { version = "0.1", registry = "freesynergy" }
+# The owner is the person "me" of the module person, asked from its service and never made up.
+fs-person-service = { version = "0.3", registry = "freesynergy", features = ["client"] }
+capnp = "0.27"
+capnp-rpc = "0.27"
+async-trait = "0.1"
+uuid = "1"
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "net", "sync", "time"] }
+
+[dev-dependencies]
+fs-interfaces = { version = "0.5.4", registry = "freesynergy", features = ["fake"] }
+fs-objects = { version = "0.1.1", registry = "freesynergy", features = ["testing"] }
+# The conformance suite of the contract `module_v1` and the reader of `catalog/commands.json` the host uses.
+fs-module = { version = "0.5.4", registry = "freesynergy" }
+tempfile = "3"
+uuid = "1"
+tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros"] }

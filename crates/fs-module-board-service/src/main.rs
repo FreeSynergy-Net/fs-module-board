@@ -1,0 +1,13 @@
+//! The program `fs-module-board-service`: the service of the board module. All of it is in the library.
+//!
+//! Pattern: Facade — one call, with the source of the local owner (`LocalOwner`, Strategy): the person "me" of the module
+//! `person`. Without that person the service does not start and says why on stderr; no owner is made up.
+
+fn main() {
+    let running = std::env::current_exe().unwrap_or_default();
+    let owner = fs_module_board_service::person_owner(&running);
+    std::process::exit(fs_module_board_service::serve_command(
+        std::env::args_os().skip(1),
+        &*owner,
+    ));
+}

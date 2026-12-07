@@ -4,7 +4,7 @@
 //! context of the board module. Writes take one turn at a time. No card is read here: the caller hands the cards in.
 
 use async_trait::async_trait;
-use fs_objects::{Envelope, ObjectId, Order, Query, StoredObject};
+use fs_objects::{Envelope, ObjectId, Order, Outcome, Query, Recorded, StoredObject, Write};
 
 use super::handle::BoardRepo;
 use crate::error::{Error, Result};
@@ -65,13 +65,10 @@ impl BoardRepo {
         self.put_one(object).await?;
         read(self.board_object(id).await?.ok_or(Error::NotFound(id))?)
     }
-}
 
-#[async_trait]
-impl Boards for BoardRepo {
-    async fn board_create(&self, name: &str, sources: Vec<Source>) -> Result<BoardEntry> {
-        let mut board = Board::standard(name.trim());
-        board.sources = sources;
+    /// `board.create` with the board already made: stored as one unit; the id (on a repetition the one of the old unit)
+    /// and what the store recorded.
+    pub async fn board_add(&self, board: Board) -> Result<(ObjectId, Recorded)> {
         checked(&board)?;
         let _one_at_a_time = self.writes.lock().await;
         let count = self
@@ -92,7 +89,34 @@ impl Boards for BoardRepo {
         let id = object.envelope.id;
         let done = self.put_one(object).await?;
         // a repetition: the board of the old unit, the fresh one was never written
-        let id = super::unit::written_id(&done, id);
+        Ok((super::unit::written_id(&done, id), done))
+    }
+
+    /// Replace the board if it still has `revision`, as one unit; `expect` = the `rev` of the stored object the caller
+    /// saw. A clash of `expect` is the answer (`Outcome::Conflict`), not an error.
+    pub async fn board_write(
+        &self,
+        id: ObjectId,
+        revision: Revision,
+        board: &Board,
+        expect: Option<u64>,
+    ) -> Result<Outcome> {
+        let _one_at_a_time = self.writes.lock().await;
+        let object = self.board_object(id).await?.ok_or(Error::NotFound(id))?;
+        if read(object.clone())?.revision() != revision {
+            return Err(Error::Changed(id));
+        }
+        let object = Self::board_put(object, board)?;
+        self.write_unit(vec![Write::Put { object, expect }]).await
+    }
+}
+
+#[async_trait]
+impl Boards for BoardRepo {
+    async fn board_create(&self, name: &str, sources: Vec<Source>) -> Result<BoardEntry> {
+        let mut board = Board::standard(name.trim());
+        board.sources = sources;
+        let (id, _) = self.board_add(board).await?;
         read(self.board_object(id).await?.ok_or(Error::NotFound(id))?)
     }
 
@@ -155,10 +179,10 @@ impl Boards for BoardRepo {
         let _one_at_a_time = self.writes.lock().await;
         self.board_object(id).await?.ok_or(Error::NotFound(id))?;
         match self
-            .write_unit(vec![fs_objects::Write::Delete { id, expect: None }])
+            .write_unit(vec![Write::Delete { id, expect: None }])
             .await?
         {
-            fs_objects::Outcome::Done(_) => Ok(()),
+            Outcome::Done(_) => Ok(()),
             other => Err(super::unit::refused(&other)),
         }
     }

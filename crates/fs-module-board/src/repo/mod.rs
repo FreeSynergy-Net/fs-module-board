@@ -5,6 +5,7 @@
 mod backend;
 mod boards;
 mod handle;
+mod history;
 mod unit;
 
 pub use handle::BoardRepo;

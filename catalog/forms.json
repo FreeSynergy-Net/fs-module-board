@@ -1,0 +1,43 @@
+[
+  {
+    "name": "cards-in-columns",
+    "version": "1.4.0",
+    "type": "Card",
+    "map": {
+      "cards": "Card",
+      "column": "column",
+      "column-label": "column-label",
+      "title": "card",
+      "lane": "board",
+      "order": "index",
+      "after": "after",
+      "before": "before",
+      "column-limit": "column-limit",
+      "move": "card.move"
+    },
+    "fields": {
+      "column": "text",
+      "column-label": "text",
+      "column-limit": "number",
+      "card": "text",
+      "board": "text",
+      "index": "number",
+      "after": "reference",
+      "before": "reference"
+    }
+  },
+  {
+    "name": "rows",
+    "version": "1.0.0",
+    "type": "Board",
+    "map": {
+      "items": "Board",
+      "label": "label",
+      "order": "order"
+    },
+    "fields": {
+      "label": "text",
+      "order": "number"
+    }
+  }
+]

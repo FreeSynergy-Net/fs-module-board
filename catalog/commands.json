@@ -1,0 +1,173 @@
+{
+  "module": "board",
+  "version": "0.1.0",
+  "contract": "board",
+  "scope": "own-contract",
+  "form_source_level": 2,
+  "requires": [
+    {
+      "module": "person",
+      "required": true,
+      "at_least": "0.0.3"
+    }
+  ],
+  "commands": [
+    {
+      "capability": "board.create",
+      "call": "Boards.create",
+      "label": "board.cmd.board-create",
+      "access": "write",
+      "params": [
+        {
+          "path": "name",
+          "type": "text",
+          "required": true,
+          "label": "board.param.name",
+          "group": "board.group.board",
+          "hint": "board.hint.name",
+          "order": 1
+        },
+        {
+          "path": "kind",
+          "type": "text",
+          "required": true,
+          "label": "board.param.kind",
+          "group": "board.group.board",
+          "hint": "board.hint.kind",
+          "order": 2
+        },
+        {
+          "path": "by",
+          "type": "text",
+          "required": true,
+          "label": "board.param.by",
+          "group": "board.group.board",
+          "hint": "board.hint.by",
+          "order": 3
+        }
+      ],
+      "help": {
+        "topic": "board-board-create",
+        "text": {
+          "en": "Create a board over one kind of object (also when there is no board yet). by is the field of that kind whose value picks the column. Standard columns exist for the kind Task only. The answer is the id of the board.",
+          "de": "Legt ein Board über eine Art von Objekten an (auch wenn es noch kein Board gibt). by ist das Feld dieser Art, dessen Wert die Spalte bestimmt. Standardspalten gibt es nur für die Art Task. Die Antwort ist die Id des Boards."
+        }
+      }
+    },
+    {
+      "capability": "column.create",
+      "call": "Boards.editColumns",
+      "label": "board.cmd.column-create",
+      "access": "write",
+      "params": [
+        {
+          "path": "id",
+          "type": "text",
+          "required": true,
+          "label": "board.param.column-id",
+          "group": "board.group.board",
+          "hint": "board.hint.column-id",
+          "order": 1
+        },
+        {
+          "path": "name",
+          "type": "text",
+          "required": true,
+          "label": "board.param.column-name",
+          "group": "board.group.board",
+          "hint": "board.hint.column-name",
+          "order": 2
+        }
+      ],
+      "help": {
+        "topic": "board-column-create",
+        "text": {
+          "en": "Add a column at the right end of the board.",
+          "de": "Fügt rechts am Board eine Spalte an."
+        }
+      }
+    },
+    {
+      "capability": "column.limit",
+      "call": "Boards.editColumns",
+      "label": "board.cmd.column-limit",
+      "access": "write",
+      "params": [
+        {
+          "path": "column",
+          "type": "text",
+          "required": true,
+          "label": "board.param.column",
+          "group": "board.group.board",
+          "hint": "board.hint.column",
+          "order": 1
+        },
+        {
+          "path": "limit",
+          "type": "number",
+          "required": true,
+          "label": "board.param.limit",
+          "group": "board.group.board",
+          "hint": "board.hint.limit",
+          "order": 2
+        }
+      ],
+      "help": {
+        "topic": "board-column-limit",
+        "text": {
+          "en": "Set the most cards a column should hold (0: no limit). More is shown, never refused.",
+          "de": "Setzt, wie viele Karten eine Spalte höchstens halten soll (0: keine Grenze). Mehr wird angezeigt, nie abgelehnt."
+        }
+      }
+    },
+    {
+      "capability": "card.move",
+      "call": "Boards.moveCard",
+      "label": "board.cmd.card-move",
+      "access": "write",
+      "params": [
+        {
+          "path": "board",
+          "type": "text",
+          "required": true,
+          "label": "board.param.board",
+          "group": "board.group.place",
+          "hint": "board.hint.board",
+          "order": 1
+        },
+        {
+          "path": "column",
+          "type": "text",
+          "required": true,
+          "label": "board.param.column",
+          "group": "board.group.place",
+          "hint": "board.hint.column",
+          "order": 2
+        },
+        {
+          "path": "after",
+          "type": "reference",
+          "label": "board.param.after",
+          "group": "board.group.place",
+          "hint": "board.hint.after",
+          "order": 3
+        },
+        {
+          "path": "before",
+          "type": "reference",
+          "label": "board.param.before",
+          "group": "board.group.place",
+          "hint": "board.hint.before",
+          "order": 4
+        }
+      ],
+      "help": {
+        "topic": "board-card-move",
+        "text": {
+          "en": "Move a card to another column or between two cards (after, before: the neighbours; never a number).",
+          "de": "Verschiebt eine Karte in eine andere Spalte oder zwischen zwei Karten (after, before: die Nachbarn; nie eine Zahl)."
+        }
+      }
+    }
+  ]
+}

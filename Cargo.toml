@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-rank", "crates/fs-module-board"]
+members = ["crates/fs-rank", "crates/fs-module-board", "crates/fs-module-board-service"]
 
 [workspace.package]
 version = "0.1.0"

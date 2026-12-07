@@ -4,7 +4,9 @@ Board module for FreeSynergy: a stored arrangement of objects of any kind in col
 the objects.
 
 **Status: working version, not for end users.** Crate `fs-module-board` holds the model, the hand order and the repository over
-`fs-objects`; crate `fs-rank` the rank keys of the hand order. There is no service yet and no card is read from other modules.
+`fs-objects`; crate `fs-rank` the rank keys of the hand order. Crate
+`fs-module-board-service` serves the contract `board.capnp` and the form `cards-in-columns` (card ids only). No card is read from
+other modules yet, and there are no rights per person yet.
 
 ## About the AI help
 
