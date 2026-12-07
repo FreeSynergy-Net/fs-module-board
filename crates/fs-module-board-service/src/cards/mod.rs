@@ -9,9 +9,11 @@ mod list;
 mod registry;
 mod standard;
 mod task;
+mod task_filter;
 
 pub(crate) use facts::STATE_WORDS;
 pub use registry::Cards;
 pub(crate) use registry::{Seen, no_fields};
 pub(crate) use standard::standard_columns;
 pub use task::TaskCards;
+pub(crate) use task_filter::keyword_filter;

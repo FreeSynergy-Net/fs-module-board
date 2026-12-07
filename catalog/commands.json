@@ -49,13 +49,22 @@
           "group": "board.group.board",
           "hint": "board.hint.by",
           "order": 3
+        },
+        {
+          "path": "keyword",
+          "type": "text",
+          "required": false,
+          "label": "board.param.keyword",
+          "group": "board.group.board",
+          "hint": "board.hint.keyword",
+          "order": 4
         }
       ],
       "help": {
         "topic": "board-board-create",
         "text": {
-          "en": "Create a board over one kind of object (also when there is no board yet). by is the field of that kind whose value picks the column. Standard columns exist for the kind Task only. The answer is the id of the board.",
-          "de": "Legt ein Board über eine Art von Objekten an (auch wenn es noch kein Board gibt). by ist das Feld dieser Art, dessen Wert die Spalte bestimmt. Standardspalten gibt es nur für die Art Task. Die Antwort ist die Id des Boards."
+          "en": "Create a board over one kind of object (also when there is no board yet). by is the field of that kind whose value picks the column. Standard columns exist for the kind Task only. With keyword the board shows only the tasks that have this keyword. The answer is the id of the board.",
+          "de": "Legt ein Board über eine Art von Objekten an (auch wenn es noch kein Board gibt). by ist das Feld dieser Art, dessen Wert die Spalte bestimmt. Standardspalten gibt es nur für die Art Task. Mit keyword zeigt das Board nur die Aufgaben mit diesem Schlagwort. Die Antwort ist die Id des Boards."
         }
       }
     },

@@ -686,7 +686,7 @@ dependencies = [
 [[package]]
 name = "fs-interfaces"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=90f14a513ca5f4a774ba82cd3420be1cd8164031#90f14a513ca5f4a774ba82cd3420be1cd8164031"
 dependencies = [
  "capnp",
  "fs-kernel-registry",
@@ -714,7 +714,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=90f14a513ca5f4a774ba82cd3420be1cd8164031#90f14a513ca5f4a774ba82cd3420be1cd8164031"
 
 [[package]]
 name = "fs-lib-jscontact"
@@ -730,7 +730,7 @@ dependencies = [
 [[package]]
 name = "fs-module"
 version = "0.5.4"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=41262763d7130b23508005bb58abc10bef26b5c1#41262763d7130b23508005bb58abc10bef26b5c1"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=90f14a513ca5f4a774ba82cd3420be1cd8164031#90f14a513ca5f4a774ba82cd3420be1cd8164031"
 dependencies = [
  "capnp",
  "capnp-rpc",

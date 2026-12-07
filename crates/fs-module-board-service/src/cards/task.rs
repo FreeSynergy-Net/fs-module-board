@@ -16,6 +16,7 @@ use fs_tasks_core::Task;
 use fs_types::PersonRef;
 
 use super::facts;
+use super::task_filter::TaskFilter;
 use crate::core_conv::{refusal_of, refusal_of_error};
 use crate::errors::{REJECTED, problem};
 
@@ -60,12 +61,14 @@ fn refused(why: &str) -> Refusal {
     refusal_of(&problem(REJECTED, why, 422))
 }
 
-/// The card of one JSCalendar task with the asked fields; `None` for a text that is no task.
-fn card_of(text: &str, ask: &CardAsk<'_>) -> Option<Card> {
+/// The JSCalendar task of `text`; `None` for a text that is no task.
+fn task_of(text: &str) -> Option<Task> {
     let task = Task::from_value(serde_json::from_str(text).ok()?).ok()?;
-    if task.uid.is_empty() {
-        return None;
-    }
+    (!task.uid.is_empty()).then_some(task)
+}
+
+/// The card of one task with the asked fields.
+fn card_of(task: &Task, ask: &CardAsk<'_>) -> Card {
     let mut values = vec![("title", task.title.clone().unwrap_or_default())];
     // A floating time is read as UTC, as the planning service does.
     let zone = task.time_zone.as_deref().map_or(Ok(Zone::Utc), Zone::parse);
@@ -76,8 +79,8 @@ fn card_of(text: &str, ask: &CardAsk<'_>) -> Option<Card> {
         task.percent_complete
             .map(|p| ("percentComplete", p.to_string())),
     );
-    values.extend(facts::channels(&task));
-    values.extend(facts::of(&task));
+    values.extend(facts::channels(task));
+    values.extend(facts::of(task));
     let by = values
         .iter()
         .find(|(name, _)| *name == ask.source.by)
@@ -89,7 +92,7 @@ fn card_of(text: &str, ask: &CardAsk<'_>) -> Option<Card> {
         .filter(|(name, _)| ask.asked.shows(name))
         .map(|(name, v)| Value::new(name, v))
         .collect();
-    Some(card)
+    card
 }
 
 impl Keyed for TaskCards {
@@ -101,8 +104,8 @@ impl Keyed for TaskCards {
 impl CardSource for TaskCards {
     fn cards<'a>(&'a self, ask: CardAsk<'a>) -> Reply<'a, CardPage> {
         Box::pin(async move {
-            if ask.source.filter.is_some() {
-                return Err(refused("a filter on tasks is not served yet"));
+            if let Some(filter) = &ask.source.filter {
+                TaskFilter::over(&[]).condition(filter, &[])?;
             }
             if !BY.contains(&ask.source.by.as_str()) {
                 return Err(refused(
@@ -114,7 +117,17 @@ impl CardSource for TaskCards {
                 return Ok(CardPage::default());
             }
             let texts = self.read().await.map_err(|e| refusal_of_error(&e))?;
-            let cards = texts.iter().filter_map(|t| card_of(t, &ask)).collect();
+            let tasks: Vec<Task> = texts.iter().filter_map(|t| task_of(t)).collect();
+            let filter = TaskFilter::over(&tasks);
+            let mut cards = Vec::new();
+            for task in &tasks {
+                if let Some(spec) = &ask.source.filter
+                    && !filter.holds(spec, &task.uid).await?
+                {
+                    continue;
+                }
+                cards.push(card_of(task, &ask));
+            }
             Ok(CardPage::new(cards, ""))
         })
     }
@@ -140,7 +153,8 @@ mod tests {
         let mut task = Task::new("write");
         task.due = Some("2026-12-08T10:00:00".into());
         task.description = Some("secret".into());
-        let card = card_of(&task.to_value().to_string(), &ask).unwrap();
+        let read = task_of(&task.to_value().to_string()).unwrap();
+        let card = card_of(&read, &ask);
         assert_eq!(card.object.id(), task.uid);
         assert_eq!(card.value, "needs-action");
         let got: Vec<_> = card
@@ -149,6 +163,6 @@ mod tests {
             .map(|v| (v.path.as_str(), v.text.as_str()))
             .collect();
         assert_eq!(got, [("title", "write"), ("due", "2026-12-08T10:00:00Z")]);
-        assert!(card_of("{}", &ask).is_none());
+        assert!(task_of("{}").is_none());
     }
 }

@@ -63,3 +63,33 @@ async fn a_move_is_a_change_of_the_moved_card() {
         })
         .await;
 }
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_board_created_with_a_keyword_stores_the_filter() {
+    let dir = tempfile::Builder::new().prefix("fs").tempdir().unwrap();
+    LocalSet::new()
+        .run_until(async {
+            let (socket, _stop) = common::serve(dir.path(), common::visible(&[])).await;
+            let form = fs_rpc::connect::<form_source::Client>(&socket)
+                .await
+                .unwrap();
+            let args = [
+                ("name", "g"),
+                ("kind", "Task"),
+                ("by", "progress"),
+                ("keyword", "garden"),
+            ];
+            let made = common::invoke(&form.client, "board.create", "", &args).await;
+            assert!(made.is_ok(), "{made:?}");
+            let contract = fs_rpc::connect::<boards::Client>(&socket).await.unwrap();
+            let answer = contract.client.list_request().send().promise.await.unwrap();
+            let board = answer.get().unwrap().get_boards().unwrap().get(0);
+            let filter = board.get_sources().unwrap().get(0).get_filter().unwrap();
+            assert_eq!(filter.get_kind().unwrap(), "task.keyword");
+            let args = filter.get_args().unwrap();
+            assert_eq!(args.len(), 1);
+            assert_eq!(args.get(0).get_path().unwrap(), "keyword");
+            assert_eq!(args.get(0).get_text().unwrap(), "garden");
+        })
+        .await;
+}

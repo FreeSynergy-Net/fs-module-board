@@ -4,6 +4,10 @@
 
 - Package: `release.yml` (RPM `fs-module-board` and Windows MSI on a version tag), `windows.yml`, `semver.yml`, CI pinned to fs-tool-release `2a63db92`. Written with AI help (Claude Sonnet 5.5, worker).
 
+## Unreleased (board-keyword)
+
+- Filter `task.keyword` (argument `keyword`, JSCalendar `keywords`) on the card source `Task`; `board.create` takes an optional `keyword`. Contract pin raised to fs-kernel-interfaces `90f14a51`. Written with AI help (Claude Sonnet 5.5, worker).
+
 ## Unreleased (board-gaps)
 
 - Lane lists of the axes `state`, `assignee`, `lane` (and `column`) as `rows` (`lanes:<axis>[:<board>]`), moved from the planning module.

@@ -13,5 +13,5 @@ rust-version = "1.89"
 # The contract `board.capnp` is on main of fs-kernel-interfaces but not in the registry yet: pinned by commit, so every dependant
 # in the tree gets the same one. Remove this block when a registry version holds the contract.
 [patch.freesynergy]
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "41262763d7130b23508005bb58abc10bef26b5c1" }
-fs-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "41262763d7130b23508005bb58abc10bef26b5c1" }
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "90f14a513ca5f4a774ba82cd3420be1cd8164031" }
+fs-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "90f14a513ca5f4a774ba82cd3420be1cd8164031" }

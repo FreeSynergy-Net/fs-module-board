@@ -8,15 +8,15 @@ use fs_module_board::model::{Board, Source};
 use fs_module_board::{BoardRepo, Boards};
 use fs_rpc::run_to_end;
 
-use crate::args::{Pairs, check_uid, take, text_args};
-use crate::cards::standard_columns;
+use crate::args::{Pairs, check_uid, take, take_neighbour, text_args};
+use crate::cards::{keyword_filter, standard_columns};
 use crate::commands::{AT_BOARD, AT_BOARDS, Asker, BoardCommand, Done, Ran, board_named};
 use crate::core_conv::problem_of;
 use crate::errors::{BAD_ARGS, Failure, INTERNAL, REJECTED, boxed, to_problem};
 use crate::source;
 
-/// `board.create`: a board `name` over ONE source (`kind`, `by`) with the standard columns of that kind. `record` must be
-/// empty; the answer is the id of the new board.
+/// `board.create`: a board `name` over ONE source (`kind`, `by`) with the standard columns of that kind; with `keyword`, only
+/// the tasks that have it (`task.keyword`). `record` must be empty; the answer is the id of the new board.
 pub(crate) struct CreateBoard;
 
 #[async_trait(?Send)]
@@ -37,7 +37,7 @@ impl BoardCommand for CreateBoard {
         args: &Pairs,
         _expect: Option<u64>,
     ) -> Result<Ran, Failure> {
-        let mut got = text_args(args, &["name", "kind", "by"])?;
+        let mut got = text_args(args, &["name", "kind", "by", "keyword"])?;
         if !record.is_empty() {
             return Err(boxed(
                 BAD_ARGS,
@@ -48,7 +48,7 @@ impl BoardCommand for CreateBoard {
         let name = take(&mut got, "name")?;
         let source = Source {
             kind: take(&mut got, "kind")?,
-            filter: None,
+            filter: take_neighbour(&mut got, "keyword").map(keyword_filter),
             by: take(&mut got, "by")?,
         };
         let rejected = |why: String| boxed(REJECTED, why, 422);
