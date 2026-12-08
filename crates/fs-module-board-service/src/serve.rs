@@ -12,6 +12,7 @@ use std::sync::Arc;
 use fs_interfaces::owner::LocalOwner;
 use fs_module_board::BoardRepo;
 use fs_objects::{OpenOptions, Store, TursoStore};
+use fs_person_service::no_me_message;
 use fs_rpc::{
     FixedPerson, ServerIdentity, ServerOptions, Serving, default_data_dir, prepare_data_dir,
     run_until_signal_serving,
@@ -20,7 +21,6 @@ use fs_rpc::{
 use crate::cards::{Cards, TaskCards};
 use crate::root::Board;
 use crate::sample::{planning_sample_socket, serve_sample, socket_program, take_sample};
-use crate::wait_owner::{OWNER_RETRY_EVERY, OWNER_RETRY_FOR, no_me_message, wait_for_owner};
 
 /// The name of the module for the socket (`$XDG_RUNTIME_DIR/freesynergy/board.sock`) and `Control.version`.
 pub const PROGRAM: &str = "board";
@@ -78,17 +78,6 @@ pub fn serve_with(
     owner: &dyn LocalOwner,
     err: &mut dyn Write,
 ) -> i32 {
-    serve_waiting(args, owner, err, (OWNER_RETRY_EVERY, OWNER_RETRY_FOR))
-}
-
-/// [`serve_with`] with the time to wait for the person "me" as `(every, within)`; a test makes it short.
-#[must_use]
-pub fn serve_waiting(
-    args: impl IntoIterator<Item = OsString>,
-    owner: &dyn LocalOwner,
-    err: &mut dyn Write,
-    (every, within): (std::time::Duration, std::time::Duration),
-) -> i32 {
     let (sample, mut args) = take_sample(words(args));
     let fallback = if sample {
         planning_sample_socket
@@ -116,9 +105,9 @@ pub fn serve_waiting(
     if sample {
         return serve_sample(options, planning, err);
     }
-    // Without a "me" the service does not start: there is no anonymous owner and no placeholder. The module person creates "me"
-    // at its first start, so the service asks again for a while before it says so.
-    let owner = match wait_for_owner(owner, every, within) {
+    // Without a "me" the service does not start: there is no anonymous owner and no placeholder. Waiting for a "me" that is
+    // not created yet is the job of the source (`installation_owner` of the module person).
+    let owner = match owner.owner() {
         Ok(owner) => owner,
         Err(why) => {
             let _ = writeln!(err, "fs-module-board-service: {}", no_me_message(&why));
@@ -174,5 +163,44 @@ pub fn serve_waiting(
             let _ = writeln!(err, "fs-module-board-service: {e}");
             1
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use fs_interfaces::owner::OwnerProblem;
+    use fs_person_service::{RetryWindow, Waiting};
+
+    use super::*;
+
+    struct Never;
+
+    impl LocalOwner for Never {
+        fn owner(&self) -> Result<fs_objects::PersonRef, OwnerProblem> {
+            Err(OwnerProblem::Unreachable {
+                reason: "not yet".into(),
+            })
+        }
+    }
+
+    #[test]
+    fn the_service_says_it_in_one_line_and_exits_1_when_no_me_comes() {
+        let window = RetryWindow::new(Duration::from_millis(5), Duration::from_millis(30));
+        let mut err = Vec::new();
+        let code = serve_with(
+            [
+                "serve".into(),
+                "--socket".into(),
+                "/nonexistent/b.sock".into(),
+            ],
+            &Waiting::new(Never).within(window),
+            &mut err,
+        );
+        let text = String::from_utf8(err).unwrap();
+        assert_eq!(code, 1, "{text}");
+        assert_eq!(text.lines().count(), 1, "{text}");
+        assert!(text.contains("start the person module first"), "{text}");
     }
 }

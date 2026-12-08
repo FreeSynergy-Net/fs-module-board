@@ -2,6 +2,8 @@
 
 ## Unreleased (contract 0.6.0)
 
+- The owner source and the waiting for "me" come from the module person (`installation_owner`, `Waiting`); the copies here are gone (`person_owner`, `wait_for_owner`, `serve_waiting`, `OWNER_RETRY_*`: breaking for a library user). Written with AI help (Claude Sonnet 5.5, worker).
+- Auf Deutsch: Eigentümer-Quelle und Warten auf „me“ kommen aus dem module person; die Kopien hier sind weg. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
 - SECURITY (review before release): owner rules and card fields are for a person acting in person only; a run on the person's own seat gets what a bot gets. The command of every unit of change is noted in the log and `command_of` answers it (the original one for an undo, `None` for who may not see the boards); only such a change can be taken back (older changes and column removals are refused). Needs person and planning 0.4. Written by a worker with the help of Claude (Anthropic).
 - Auf Deutsch: SICHERHEIT (vor dem Release prüfen): Eigentümerregeln und Kartenfelder nur für eine selbst handelnde Person; ein run auf ihrem Platz bekommt, was ein Bot bekommt. Zu jeder Änderungseinheit wird der Befehl festgehalten, `command_of` nennt ihn; nur eine solche Änderung lässt sich zurücknehmen. Braucht person und planning 0.4. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
 

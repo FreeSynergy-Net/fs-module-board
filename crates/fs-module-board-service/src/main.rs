@@ -5,9 +5,9 @@
 
 fn main() {
     let running = std::env::current_exe().unwrap_or_default();
-    let owner = fs_module_board_service::person_owner(&running);
+    let owner = fs_person_service::installation_owner(&running);
     std::process::exit(fs_module_board_service::serve_command(
         std::env::args_os().skip(1),
-        &*owner,
+        &owner,
     ));
 }
