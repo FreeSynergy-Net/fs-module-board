@@ -139,7 +139,7 @@ impl boards::Server for BoardsImpl {
         if columns.is_empty() {
             columns = standard_columns(&source).map_err(rejected)?;
         }
-        let checked = self.cards.check(&self.who()?, &source).await;
+        let checked = self.cards.check(&source);
         checked.map_err(refusal_error)?;
         let mut board = Board::new(name.trim(), columns);
         board.sources = vec![source];

@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource};
+use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource, Source};
 use fs_interfaces::board_capnp::boards;
 use fs_interfaces::formsource_capnp::form_source;
-use fs_interfaces::module::{Actor, Value};
+use fs_interfaces::module::{Actor, Refusal, Value};
 use fs_interfaces::object::{Keyed, ObjectRef, Reply};
 use fs_interfaces::owner::LocalOwner as _;
 use fs_interfaces::owner::fake::FixedOwner;
@@ -38,6 +38,10 @@ impl Keyed for Fake {
 }
 
 impl CardSource for Fake {
+    fn serves(&self, _source: &Source) -> Result<(), Refusal> {
+        Ok(())
+    }
+
     fn cards<'a>(&'a self, _ask: CardAsk<'a>) -> Reply<'a, CardPage> {
         let ids = self.0.borrow().clone();
         let cards = ids.iter().map(|id| {

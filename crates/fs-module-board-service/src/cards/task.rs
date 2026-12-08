@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource};
+use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource, Source};
 use fs_interfaces::module::{Actor, Refusal, Value};
 use fs_interfaces::object::{Keyed, ObjectRef, Reply};
 use fs_interfaces::tasks_capnp::tasks;
@@ -102,16 +102,21 @@ impl Keyed for TaskCards {
 }
 
 impl CardSource for TaskCards {
+    fn serves(&self, source: &Source) -> Result<(), Refusal> {
+        if let Some(filter) = &source.filter {
+            TaskFilter::over(&[]).condition(filter, &[])?;
+        }
+        if !BY.contains(&source.by.as_str()) {
+            return Err(refused(
+                "a board of tasks is arranged by progress or priority",
+            ));
+        }
+        Ok(())
+    }
+
     fn cards<'a>(&'a self, ask: CardAsk<'a>) -> Reply<'a, CardPage> {
         Box::pin(async move {
-            if let Some(filter) = &ask.source.filter {
-                TaskFilter::over(&[]).condition(filter, &[])?;
-            }
-            if !BY.contains(&ask.source.by.as_str()) {
-                return Err(refused(
-                    "a board of tasks is arranged by progress or priority",
-                ));
-            }
+            self.serves(ask.source)?;
             // After the checks of the source: they say the same to everybody and read nothing.
             if ask.who.actor != Actor::Person || ask.who.person != self.owner {
                 return Ok(CardPage::default());
@@ -136,9 +141,8 @@ impl CardSource for TaskCards {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use fs_interfaces::board::Source;
     use fs_interfaces::module::{Caller, Context};
-    use fs_interfaces::object::{Disclosure, Object as _};
+    use fs_interfaces::object::{ConditionSpec, Disclosure, Object as _};
 
     #[test]
     fn a_task_becomes_a_card_with_the_asked_fields_only() {
@@ -164,5 +168,18 @@ mod tests {
             .collect();
         assert_eq!(got, [("title", "write"), ("due", "2026-12-08T10:00:00Z")]);
         assert!(task_of("{}").is_none());
+    }
+
+    #[test]
+    fn serves_reads_nothing_and_refuses_what_cannot_be_served() {
+        // No planning service listens on this socket and no runtime runs: an answer that read would not be `Ok`.
+        let socket = PathBuf::from("/nonexistent/planning.sock");
+        let source = TaskCards::new(socket, fs_objects::testing::owner());
+        assert!(source.serves(&Source::new(KIND, "progress")).is_ok());
+        assert!(source.serves(&Source::new(KIND, "title")).is_err());
+        let mut leaf = ConditionSpec::default();
+        leaf.kind = "task.title".into();
+        let unknown = Source::new(KIND, "progress").filtered(leaf);
+        assert!(source.serves(&unknown).is_err());
     }
 }

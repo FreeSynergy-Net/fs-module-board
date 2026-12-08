@@ -54,7 +54,7 @@ impl BoardCommand for CreateBoard {
         let rejected = |why: String| boxed(REJECTED, why, 422);
         let source = source::one(vec![source]).map_err(rejected)?;
         let columns = standard_columns(&source).map_err(rejected)?;
-        let checked = asker.cards.check(asker.who, &source).await;
+        let checked = asker.cards.check(&source);
         checked.map_err(problem_of)?;
         let mut board = Board::new(name.trim(), columns);
         board.sources = vec![source];

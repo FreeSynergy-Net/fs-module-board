@@ -68,17 +68,15 @@ impl Cards {
             .ok_or_else(|| format!("this module has no card source for the kind {kind:?}"))
     }
 
-    /// Whether the source of the kind serves `source` at all (kind, filter, `by`), asked as somebody without rights, so
-    /// nothing is read: a board that could never be shown is not stored.
-    pub(crate) async fn check(&self, who: &Context, source: &Source) -> Result<(), Refusal> {
-        let mut nobody = who.clone();
-        nobody.actor = Actor::Bot;
+    /// Whether the source of the kind serves `source` at all (kind, filter, `by`): [`CardSource::serves`], which has no
+    /// asker and reads nothing. A board that could never be shown is not stored.
+    pub(crate) fn check(&self, source: &Source) -> Result<(), Refusal> {
         let mut asked = AskSource::new(&source.kind, &source.by);
         if let Some(filter) = &source.filter {
             asked = asked.filtered(condition_of(filter));
         }
         let from = self.source_of(&asked.kind).map_err(refused)?;
-        from.cards(CardAsk::new(&nobody, &asked)).await.map(|_| ())
+        from.serves(&asked)
     }
 
     /// Every card `ask` gives, all pages.
