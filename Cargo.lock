@@ -796,7 +796,7 @@ dependencies = [
 [[package]]
 name = "fs-modules-planning"
 version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=390e0e6c242c5959187b93cafaad784f6a0a376b#390e0e6c242c5959187b93cafaad784f6a0a376b"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=2288714dbbc9ed424adc610408005be75df3118f#2288714dbbc9ed424adc610408005be75df3118f"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -816,7 +816,7 @@ dependencies = [
 [[package]]
 name = "fs-modules-planning-client"
 version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=390e0e6c242c5959187b93cafaad784f6a0a376b#390e0e6c242c5959187b93cafaad784f6a0a376b"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=2288714dbbc9ed424adc610408005be75df3118f#2288714dbbc9ed424adc610408005be75df3118f"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -903,15 +903,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-rank"
-version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=390e0e6c242c5959187b93cafaad784f6a0a376b#390e0e6c242c5959187b93cafaad784f6a0a376b"
-dependencies = [
- "fracindex",
- "thiserror",
-]
-
-[[package]]
 name = "fs-rpc"
 version = "0.5.0"
 source = "git+https://github.com/FreeSynergy-Net/fs-kernel-rpc?rev=a584db2016fb4ac647b3120f72db2e092a663c10#a584db2016fb4ac647b3120f72db2e092a663c10"
@@ -934,14 +925,14 @@ dependencies = [
 [[package]]
 name = "fs-tasks-core"
 version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=390e0e6c242c5959187b93cafaad784f6a0a376b#390e0e6c242c5959187b93cafaad784f6a0a376b"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=2288714dbbc9ed424adc610408005be75df3118f#2288714dbbc9ed424adc610408005be75df3118f"
 dependencies = [
  "async-trait",
  "chrono",
  "fs-interfaces",
  "fs-jscalendar",
+ "fs-lib-rank",
  "fs-objects",
- "fs-rank",
  "serde",
  "serde_json",
  "thiserror",
@@ -952,7 +943,7 @@ dependencies = [
 [[package]]
 name = "fs-tasks-sample"
 version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=390e0e6c242c5959187b93cafaad784f6a0a376b#390e0e6c242c5959187b93cafaad784f6a0a376b"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=2288714dbbc9ed424adc610408005be75df3118f#2288714dbbc9ed424adc610408005be75df3118f"
 dependencies = [
  "chrono",
  "fs-person-directory",
