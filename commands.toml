@@ -5,7 +5,7 @@ contract = "board"
 scope = "own-contract"
 form_source_level = 2
 contract_version = "0.1.0"
-requires = [{ module = "person", required = true, at_least = "0.0.3" }, { module = "planning", required = false, at_least = "0.3.0" }]
+requires = [{ module = "person", required = true, at_least = "0.5.0" }, { module = "planning", required = false, at_least = "0.6.0" }]
 
 [[commands]]
 capability = "board.create"

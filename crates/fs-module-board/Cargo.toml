@@ -10,7 +10,7 @@ rust-version.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-objects = { version = "0.1.1", registry = "freesynergy" }
+fs-objects = { version = "0.2", registry = "freesynergy" }
 # The hand order of the cards: a rank key per card (fractional index), never a position number.
 fs-lib-rank = { version = "0.1.0", registry = "freesynergy" }
 serde = { version = "1", features = ["derive"] }
@@ -24,4 +24,4 @@ uuid = "1"
 [dev-dependencies]
 tokio = { version = "1", features = ["full"] }
 # a store owner for the tests (`testing::owner()`, `testing::options()`)
-fs-objects = { version = "0.1.1", registry = "freesynergy", features = ["testing"] }
+fs-objects = { version = "0.2", registry = "freesynergy", features = ["testing"] }

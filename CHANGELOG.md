@@ -1,44 +1,46 @@
 # Changelog
 
-## Unreleased (contract 0.6.0)
+## 0.1.0
+
+First version, everything below is part of it.
 
 - The owner source and the waiting for "me" come from the module person (`installation_owner`, `Waiting`); the copies here are gone (`person_owner`, `wait_for_owner`, `serve_waiting`, `OWNER_RETRY_*`: breaking for a library user). Written with AI help (Claude Sonnet 5.5, worker).
 - Auf Deutsch: Eigentümer-Quelle und Warten auf „me“ kommen aus dem module person; die Kopien hier sind weg. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
-- SECURITY (review before release): owner rules and card fields are for a person acting in person only; a run on the person's own seat gets what a bot gets. The command of every unit of change is noted in the log and `command_of` answers it (the original one for an undo, `None` for who may not see the boards); only such a change can be taken back (older changes and column removals are refused). Needs person and planning 0.4. Written by a worker with the help of Claude (Anthropic).
-- Auf Deutsch: SICHERHEIT (vor dem Release prüfen): Eigentümerregeln und Kartenfelder nur für eine selbst handelnde Person; ein run auf ihrem Platz bekommt, was ein Bot bekommt. Zu jeder Änderungseinheit wird der Befehl festgehalten, `command_of` nennt ihn; nur eine solche Änderung lässt sich zurücknehmen. Braucht person und planning 0.4. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+- SECURITY (review before release): owner rules and card fields are for a person acting in person only; a run on the person's own seat gets what a bot gets. The command of every unit of change is noted in the log and `command_of` answers it (the original one for an undo, `None` for who may not see the boards); only such a change can be taken back (older changes and column removals are refused). Needs the module person at least 0.5.0 and planning at least 0.6.0. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: SICHERHEIT (vor dem Release prüfen): Eigentümerregeln und Kartenfelder nur für eine selbst handelnde Person; ein run auf ihrem Platz bekommt, was ein Bot bekommt. Zu jeder Änderungseinheit wird der Befehl festgehalten, `command_of` nennt ihn; nur eine solche Änderung lässt sich zurücknehmen. Braucht person mindestens in 0.5.0 und planning mindestens in 0.6.0. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
 
-- The service follows the contract 0.6.0: `BoardCore` is `ModuleRead` and `ModuleCore`; the declaration comes from `catalog/commands.json`, now generated from `commands.toml` (`object`, `activity`); `Boards` asks every changing key with `Ports::clears_declared` (`data/doors.json` adds `column.remove`). `BoardCore::new` and `Board::new`, `with_actor`, `with_ports` take the `Underway` of the serving, so a stop waits for the writes. Does not build with the revisions pinned in `Cargo.toml` until the bundle is landed. Written with AI help (Claude Sonnet 5.5, worker).
+- The service follows the contract 0.6.0: `BoardCore` is `ModuleRead` and `ModuleCore`; the declaration comes from `catalog/commands.json`, now generated from `commands.toml` (`object`, `activity`); `Boards` asks every changing key with `Ports::clears_declared` (`data/doors.json` adds `column.remove`). `BoardCore::new` and `Board::new`, `with_actor`, `with_ports` take the `Underway` of the serving, so a stop waits for the writes. All FreeSynergy crates come from the registry `freesynergy` (`fs-rpc` 0.6.0, `fs-objects` 0.2); the git `[patch]` block is gone. Written with AI help (Claude Sonnet 5.5, worker).
 
-## Unreleased (lib-rank)
+### lib-rank
 
 - The local crate `fs-rank` is removed: the hand order comes from `fs-lib-rank` 0.1.0 (registry `freesynergy`, same code, same stored text form of the keys, same `fracindex` pin). No change of behaviour. The pinned planning commit still brings its own `fs-rank` into the lock until that pin moves. Written with AI help (Claude Sonnet 5.5, worker).
 
-## Unreleased (board-door)
+### board-door
 
 - Security: every method of the contract `board.capnp` now asks the profile of the connection (`fs_rpc::Ports::clears`) before the rights of the board and the store, on the one seat it shares with the form. A bot without a run gets nothing at either door. `editColumns` that adds a column asks `column.create`.
 - New `Board::with_ports` and `Board::door` (the door of one run). Needs the fs-rpc release with run seats; it does not build against fs-rpc 0.4.0 of the registry. Written with AI help (Claude Sonnet 5.5, worker).
 
-## Unreleased (board-package)
+### board-package
 
 - Package: `release.yml` (RPM `fs-module-board` and Windows MSI on a version tag), `windows.yml`, `semver.yml`, CI pinned to fs-tool-release `2a63db92`. Written with AI help (Claude Sonnet 5.5, worker).
 
-## Unreleased (board-keyword)
+### board-keyword
 
 - Filter `task.keyword` (argument `keyword`, JSCalendar `keywords`) on the card source `Task`; `board.create` takes an optional `keyword`. Contract pin raised to fs-kernel-interfaces `90f14a51`. Written with AI help (Claude Sonnet 5.5, worker).
 
-## Unreleased (board-gaps)
+### board-gaps
 
 - Lane lists of the axes `state`, `assignee`, `lane` (and `column`) as `rows` (`lanes:<axis>[:<board>]`), moved from the planning module.
 - `--sample`: the sample board, read only, on `board-sample.sock`, over the tasks of `fs-modules-planning --sample`.
 
-## Unreleased (board-cards)
+### board-cards
 
 - Card source `Task` (tasks of the planning module, read for the asker) and column source `list`; a card is kind + id as its source gives it.
 - A move or a column edit never removes the place of a card the caller does not see; order, counts and over-limit are per asker.
 - `board.rename`, `board.delete` (owner only) and the columns of a board as `rows` (`lanes:column:<board>`).
 - A stored board is an AS2 `Collection` (no data migration).
 
-## Unreleased
+### start
 
 - Crate `fs-module-board`: the stored board, the hand order and the repository, moved from `fs-tasks-core` (module planning).
   Renames only: `label` to `sources` (`Source { kind, filter, by }`), `progress` to `values`, `BoardTask` to `Card`.
