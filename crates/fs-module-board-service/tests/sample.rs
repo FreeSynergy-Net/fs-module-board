@@ -1,14 +1,19 @@
 //! `--sample` of this service over `--sample` of the planning service: the whole chain from the form to the tasks.
 //!
-//! Pattern: End-to-end test; both programs run as they are started, each in its own thread.
+//! Pattern: End-to-end test; each service in its own thread. The board runs as it is started; the planning module is served from
+//! its library over its sample data (its serving moved into its own binary, which a test of this crate does not build).
 #![cfg(unix)]
 
 use std::ffi::OsString;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 use fs_interfaces::formsource_capnp::form_source;
+use fs_interfaces::module::Actor;
 use fs_interfaces::owner::fake::FixedOwner;
+use fs_rpc::{FixedPerson, Ports};
+use fs_tasks_sample::sample_owner;
 
 /// Id and values of each record.
 type Records = Vec<(String, Vec<(String, String)>)>;
@@ -43,19 +48,33 @@ async fn connected(socket: &Path) -> fs_rpc::Connection<form_source::Client> {
     panic!("no service on {}", socket.display());
 }
 
+fn serve_planning_sample(socket: &Path) {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(tokio::task::LocalSet::new().run_until(async {
+        let repo = fs_modules_planning::sample_repo("urn:freesynergy:test:sample")
+            .await
+            .unwrap();
+        let ports = Ports::new(
+            |_: &fs_rpc::Caller| Actor::Person,
+            FixedPerson(sample_owner()),
+        );
+        let planning = fs_modules_planning::Planning::with_ports(Arc::new(repo), ports, |_| {});
+        let bound = fs_rpc::bind_socket(socket).await.unwrap();
+        fs_rpc::serve_callers(bound, planning, std::future::pending::<()>())
+            .await
+            .unwrap();
+    }));
+}
+
 #[test]
 fn the_sample_board_shows_the_sample_tasks_and_takes_no_write() {
     let dir = tempfile::Builder::new().prefix("sa").tempdir().unwrap();
     let planning = dir.path().join("p.sock");
     let board = dir.path().join("b.sock");
     let data = dir.path().to_str().unwrap().to_owned();
-    let of_planning = words(&[
-        "--sample",
-        "--socket",
-        planning.to_str().unwrap(),
-        "--data",
-        &data,
-    ]);
     let of_board = words(&[
         "--sample",
         "--socket",
@@ -65,10 +84,8 @@ fn the_sample_board_shows_the_sample_tasks_and_takes_no_write() {
         "--planning",
         planning.to_str().unwrap(),
     ]);
-    std::thread::spawn(move || {
-        let unused = FixedOwner(fs_objects::testing::owner()); // sample mode asks for no owner
-        fs_modules_planning::serve_with(of_planning, &unused, &mut std::io::stderr())
-    });
+    let socket = planning.clone();
+    std::thread::spawn(move || serve_planning_sample(&socket));
     std::thread::spawn(move || {
         let unused = FixedOwner(fs_objects::testing::owner()); // sample mode asks for no owner
         fs_module_board_service::serve_with(of_board, &unused, &mut std::io::stderr())

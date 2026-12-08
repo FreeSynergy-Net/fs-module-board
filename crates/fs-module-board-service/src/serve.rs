@@ -136,6 +136,7 @@ pub fn serve_waiting(
     // The heartbeat (ADR 0104, a duty of every module service) is fs-rpc's: started right after the bind, before `open` (the slow
     // part, the store), ticked every second by the loop that serves, ended with the serving; on every system.
     let serving = Serving::new(identity).with_heartbeat();
+    let underway = serving.underway.clone();
     let served = run_until_signal_serving(&socket, serving, || async move {
         let data = prepare_data_dir(&data)?;
         let store = TursoStore::open_with(
@@ -156,7 +157,7 @@ pub fn serve_waiting(
             planning,
             repo.owner().clone(),
         ))]);
-        let service = Board::new(repo, cards, person, |why| {
+        let service = Board::new(repo, cards, person, underway, |why| {
             eprintln!(
                 "fs-module-board-service: connection dropped, the system did not say who it is: {why:?}"
             );

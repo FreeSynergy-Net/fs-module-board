@@ -112,7 +112,7 @@ impl Cards {
     ) -> Result<Seen, Refusal> {
         let kind = kind_of(board);
         let mut seen = Seen::default();
-        if who.actor != Actor::Person {
+        if who.actor() != Actor::Person {
             seen.cards = board
                 .place
                 .keys()

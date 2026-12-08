@@ -9,15 +9,17 @@ use std::rc::Rc;
 
 use capnp_rpc::new_client;
 use fs_interfaces::board_capnp::boards;
+use fs_interfaces::module::Declaration;
 use fs_module_board::BoardRepo;
 use fs_rpc::{
     ActorOfConnection, Caller, CallerError, Guarded, OsUserIsPerson, PerConnection,
-    PersonOfConnection, Ports, Run, with_form_source,
+    PersonOfConnection, Ports, Run, Underway, with_form_source,
 };
 
 use crate::boards::BoardsImpl;
 use crate::cards::Cards;
 use crate::core::BoardCore;
+use crate::declared;
 use crate::rules::BoardRules;
 
 /// The actor written to the log and to `attributedTo` for a caller: from the system's id of the caller only.
@@ -36,12 +38,15 @@ pub struct Board {
     repo: BoardRepo,
     guarded: Guarded<BoardCore>,
     cards: Rc<Cards>,
+    doors: Rc<Declaration>,
+    underway: Underway,
     refused: Rc<dyn Fn(&CallerError)>,
 }
 
 impl Board {
     /// Serve `repo` with the card sources `cards`; `person` says whom a connection acts for, `refused` is told when the system did not say who is on a
-    /// connection (that connection is dropped).
+    /// connection (that connection is dropped). Writes are handed to `underway`: the one of the serving (`Serving::underway`), which
+    /// the stop waits for.
     ///
     /// # Panics
     /// Outside a `LocalSet`: `Guarded::new` starts the pump of the change feed as a local task.
@@ -49,9 +54,10 @@ impl Board {
         repo: BoardRepo,
         cards: Cards,
         person: impl PersonOfConnection + 'static,
+        underway: Underway,
         refused: impl Fn(&CallerError) + 'static,
     ) -> Self {
-        Self::with_actor(repo, cards, OsUserIsPerson, person, refused)
+        Self::with_actor(repo, cards, OsUserIsPerson, person, underway, refused)
     }
 
     /// [`Board::new`] where `actor` says whether a connection is a person or a bot.
@@ -63,9 +69,10 @@ impl Board {
         cards: Cards,
         actor: impl ActorOfConnection + 'static,
         person: impl PersonOfConnection + 'static,
+        underway: Underway,
         refused: impl Fn(&CallerError) + 'static,
     ) -> Self {
-        Self::with_ports(repo, cards, Ports::new(actor, person), refused)
+        Self::with_ports(repo, cards, Ports::new(actor, person), underway, refused)
     }
 
     /// [`Board::new`] with the whole ports of the wrapper: a host that has a store of profiles or conditions wires them here.
@@ -76,14 +83,17 @@ impl Board {
         repo: BoardRepo,
         cards: Cards,
         ports: Ports,
+        underway: Underway,
         refused: impl Fn(&CallerError) + 'static,
     ) -> Self {
         let cards = Rc::new(cards);
-        let core = BoardCore::new(repo.clone(), cards.clone());
+        let core = BoardCore::new(repo.clone(), cards.clone(), underway.clone());
         Self {
             guarded: Guarded::new(core, ports),
             cards,
             repo,
+            doors: Rc::new(declared::of_the_contract_doors()),
+            underway,
             refused: Rc::new(refused),
         }
     }
@@ -106,6 +116,8 @@ impl Board {
             repo,
             cards: self.cards.clone(),
             ports: ports.clone(),
+            doors: self.doors.clone(),
+            underway: self.underway.clone(),
             seat,
         })
         .client;

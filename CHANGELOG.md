@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (contract 0.6.0)
+
+- The service follows the contract 0.6.0: `BoardCore` is `ModuleRead` and `ModuleCore`; the declaration comes from `catalog/commands.json`, now generated from `commands.toml` (`object`, `activity`); `Boards` asks every changing key with `Ports::clears_declared` (`data/doors.json` adds `column.remove`). `BoardCore::new` and `Board::new`, `with_actor`, `with_ports` take the `Underway` of the serving, so a stop waits for the writes. Does not build with the revisions pinned in `Cargo.toml` until the bundle is landed. Written with AI help (Claude Sonnet 5.5, worker).
+
 ## Unreleased (lib-rank)
 
 - The local crate `fs-rank` is removed: the hand order comes from `fs-lib-rank` 0.1.0 (registry `freesynergy`, same code, same stored text form of the keys, same `fracindex` pin). No change of behaviour. The pinned planning commit still brings its own `fs-rank` into the lock until that pin moves. Written with AI help (Claude Sonnet 5.5, worker).

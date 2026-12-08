@@ -73,11 +73,11 @@ impl BoardRules {
     }
 
     fn profile(&self, who: &Context) -> &'static Profile {
-        if who.person != self.owner {
+        if who.person() != &self.owner {
             return &STRANGER;
         }
         // an actor this code does not know is not proven a person
-        if who.actor == Actor::Person {
+        if who.actor() == Actor::Person {
             &OWNER
         } else {
             &OWNER_BOT

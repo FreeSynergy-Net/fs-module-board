@@ -39,6 +39,12 @@ fn fields(kind: &str) -> Vec<String> {
         .collect()
 }
 
+fn scoped(key: &str, scope: &str, kind: &str) -> DeclaredForm {
+    let mut form = DeclaredForm::new(key, fields(kind));
+    form.scope = scope.into();
+    form
+}
+
 impl FormSourceFixture for Fixture {
     fn client(&self) -> form_source::Client {
         self.client.clone()
@@ -58,16 +64,8 @@ impl FormSourceFixture for Fixture {
 
     fn forms(&self) -> Vec<DeclaredForm> {
         vec![
-            DeclaredForm {
-                key: FORM_CARDS.into(),
-                scope: "work".into(),
-                fields: fields("Card"),
-            },
-            DeclaredForm {
-                key: FORM_ROWS.into(),
-                scope: "boards".into(),
-                fields: fields("Board"),
-            },
+            scoped(FORM_CARDS, "work", "Card"),
+            scoped(FORM_ROWS, "boards", "Board"),
         ]
     }
 
@@ -84,24 +82,22 @@ impl FormSourceFixture for Fixture {
 
     fn ordered(&self) -> Option<Ordered> {
         let a = |k: &str, v: &str| (k.to_owned(), v.to_owned());
-        Some(Ordered {
-            command: "card.move".into(),
-            form: FORM_CARDS.into(),
-            record: "b".into(),
-            neighbour: "a".into(),
-            args: vec![a("board", "work"), a("column", "todo")],
-        })
+        let mut ordered = Ordered::new("card.move", FORM_CARDS, "b", "a");
+        ordered.args = vec![a("board", "work"), a("column", "todo")];
+        Some(ordered)
     }
 
     fn samples(&self) -> Vec<Sample> {
         let a = |k: &str, v: &str| (k.to_owned(), v.to_owned());
-        let sample = |command: &str, record: &str, args: Vec<(String, String)>, verify| Sample {
-            command: command.into(),
-            record: record.into(),
-            args,
-            makes_record: true,
-            verify,
+        let sample = |command: &str, record: &str, args: Vec<(String, String)>, verify| {
+            let mut sample = Sample::new(command, record);
+            sample.args = args;
+            sample.makes_record = true;
+            sample.verify = verify;
+            sample
         };
+        let mut delete = sample("board.delete", "more", vec![], Verify::None);
+        delete.makes_record = false;
         let moved = Verify::Value {
             form: FORM_CARDS.into(),
             record: None,
@@ -139,10 +135,7 @@ impl FormSourceFixture for Fixture {
                 vec![a("name", "more")],
                 Verify::None,
             ),
-            Sample {
-                makes_record: false,
-                ..sample("board.delete", "more", vec![], Verify::None)
-            },
+            delete,
         ]
     }
 }

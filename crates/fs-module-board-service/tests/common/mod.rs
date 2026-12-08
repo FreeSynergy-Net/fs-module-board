@@ -19,6 +19,7 @@ use fs_interfaces::owner::fake::FixedOwner;
 use fs_module_board::BoardRepo;
 use fs_module_board_service::{Board, Cards};
 use fs_objects::{Store, TursoStore};
+use fs_rpc::Underway;
 use fs_types::{BasicValue as _, PersonRef, Reference};
 use tokio::sync::oneshot;
 
@@ -98,7 +99,7 @@ pub async fn serve_as(
         let actor = move |_: &fs_rpc::Caller| who.borrow().0;
         let person_of = move |_: &fs_rpc::Caller| Some(identity.borrow().1.clone());
         let cards = fake_cards(source);
-        let service = Board::with_actor(repo, cards, actor, person_of, |_| {});
+        let service = Board::with_actor(repo, cards, actor, person_of, Underway::new(), |_| {});
         let _ = fs_rpc::serve_callers(bound, service, async {
             let _ = stopped.await;
         })

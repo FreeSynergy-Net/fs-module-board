@@ -7,12 +7,12 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use fs_interfaces::module::{Refusal, Value};
 use fs_interfaces::object::{
-    ABOUT_KIND, ABOUT_RECORD, Answer, Condition, ConditionMaker, ConditionSpec, Dispatch, Keyed,
-    Registry, Router, Verdict,
+    ABOUT_KIND, ABOUT_RECORD, Answer, Answering, Bound, Condition, ConditionMaker, ConditionSpec,
+    Dispatch, Keyed, Registry, Router,
 };
 use fs_module_board::model::Filter;
 use fs_tasks_core::Task;
@@ -27,7 +27,7 @@ const KEYWORD_LEAF: &str = "task.keyword";
 const KEYWORD: &str = "keyword";
 
 /// The keywords of each task that was read, by its id.
-type Keywords = Rc<BTreeMap<String, BTreeSet<String>>>;
+type Keywords = Arc<BTreeMap<String, BTreeSet<String>>>;
 
 /// The stored filter "the task has `keyword`".
 pub(crate) fn keyword_filter(keyword: String) -> Filter {
@@ -54,7 +54,7 @@ impl TaskFilter {
             let set = t.keywords.iter().filter(|(_, on)| **on);
             (t.uid.clone(), set.map(|(k, _)| k.clone()).collect())
         };
-        let keywords: Keywords = Rc::new(tasks.iter().map(on).collect());
+        let keywords: Keywords = Arc::new(tasks.iter().map(on).collect());
         let mut makers: Registry<dyn ConditionMaker> = Registry::new();
         let _ = makers.register(Box::new(KeywordMaker(keywords)));
         Self { makers }
@@ -70,8 +70,8 @@ impl TaskFilter {
         facts: &[Value],
     ) -> Result<Box<dyn Condition>, Refusal> {
         let asked = spec.about(facts)?;
-        let Some(maker) = self.makers.get(&asked.kind) else {
-            let why = format!("a filter {:?} on tasks is not served", asked.kind);
+        let Some(maker) = self.makers.get(asked.kind()) else {
+            let why = format!("a filter {:?} on tasks is not served", asked.kind());
             return Err(refusal_of(&problem(REJECTED, why, 422)));
         };
         maker.make(&asked, &self.makers)
@@ -102,15 +102,15 @@ impl Keyed for KeywordMaker {
 impl ConditionMaker for KeywordMaker {
     fn make(
         &self,
-        spec: &ConditionSpec,
+        bound: &Bound,
         _makers: &Registry<dyn ConditionMaker>,
     ) -> Result<Box<dyn Condition>, Refusal> {
-        if !spec.parts.is_empty() {
+        if !bound.parts().is_empty() {
             return Err(bad("task.keyword has no parts"));
         }
         let mut args = BTreeMap::new();
-        for arg in &spec.args {
-            if ![KEYWORD, ABOUT_RECORD, ABOUT_KIND].contains(&arg.path.as_str()) {
+        for arg in bound.args() {
+            if arg.path != KEYWORD {
                 return Err(bad("task.keyword takes the argument `keyword` only"));
             }
             if args.insert(arg.path.as_str(), arg.text.clone()).is_some() {
@@ -122,9 +122,9 @@ impl ConditionMaker for KeywordMaker {
         };
         Ok(Box::new(HasKeyword {
             keyword,
-            record: args.remove(ABOUT_RECORD),
-            kind: args.remove(ABOUT_KIND),
-            keywords: Rc::clone(&self.0),
+            record: bound.fact(ABOUT_RECORD).map(str::to_owned),
+            kind: bound.fact(ABOUT_KIND).map(str::to_owned),
+            keywords: Arc::clone(&self.0),
         }))
     }
 }
@@ -154,7 +154,7 @@ impl HasKeyword {
 }
 
 impl Condition for HasKeyword {
-    fn fulfilled<'a>(&'a self, _bus: &'a dyn Dispatch, _at: Utc) -> Verdict<'a> {
+    fn fulfilled<'a>(&'a self, _bus: &'a dyn Dispatch, _at: Utc) -> Answering<'a> {
         Box::pin(async move { self.answer() })
     }
 }

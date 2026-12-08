@@ -1,9 +1,9 @@
-//! The board module as a `ModuleCore` for `fs_rpc::Guarded`: reading, changing, taking back and following, and nothing else.
+//! The board module as a `ModuleCore` for `fs_rpc::Guarded`: changing and taking back (reading and following: `read.rs`).
 //!
 //! Pattern: Template Method (steps) - this delivers only the steps; check -> change -> record -> report stands once in
 //! `Guarded<BoardCore>`. Adapter: the bodies read and write through the
 //! values of `fs_interfaces::module` (`pages.rs`, `changes.rs`, `commands.rs`). Moved from the planning module. Rights are NOT asked here (`rules.rs`). Who writes: the actor is the IRI of the system id of the
-//! connection (`cx.caller`, the same text as `actor_of`), the origin is what the program said of itself (`cx.claimed`), the owner is
+//! connection (`cx.caller()`, the same text as `actor_of`), the origin is what the program said of itself (`cx.claimed()`), the owner is
 //! the owner of the store (the repo says it); a module keeps no "current user".
 //!
 //! Served by `root.rs` as `Guarded<BoardCore>`. `feed` needs the `LocalSet` of the program (it spawns a local task).
@@ -14,45 +14,47 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use fs_interfaces::module::{
-    Applied, Blob, Caller, ChangeFeed, ChangePage, ChangesQuery, Context, FeedBreak, FeedLoss,
-    Follow, Invocation, ModuleCore, Page, PageQuery, RecordView, Refusal, RightsRules, StepRef,
-    Value,
+    Applied, Caller, Context, Declaration, FeedBreak, ModuleCore, Refusal, StepRef, Value,
 };
+use fs_interfaces::object::Stamped;
 use fs_module_board::BoardRepo;
 use fs_objects::{ActivityId, Origin};
+use fs_rpc::Underway;
+use fs_types::Utc;
 use tokio::task::JoinHandle;
 
 use crate::args::{Pairs, parse_expect, parse_step};
 use crate::cards::Cards;
-use crate::changes::{Reverted, changes_page, revert_of, scopes_of, seen, seen_of_head};
-use crate::commands::{Asker, Ran, board_named, command};
-use crate::core_conv::{applied, change_ref, clash, refusal_of, refusal_of_error};
-use crate::errors::{
-    UNKNOWN_CHANGE, UNKNOWN_COMMAND, UNKNOWN_FORM, UNSUPPORTED, problem, rpc_error,
-};
-use crate::feed::pump;
-use crate::forms::{LEVEL, PROVIDER, limit_of, offset_of, serves_cards, unknown_form_why};
-use crate::pages::{boards_for, page_data};
+use crate::changes::{Reverted, revert_of, seen, seen_of_head};
+use crate::commands::{Asker, Ran, command};
+use crate::core_conv::{applied, clash, refusal_of};
+use crate::declared;
+use crate::errors::{UNKNOWN_CHANGE, UNKNOWN_COMMAND, problem};
 use crate::root::actor_iri;
-use crate::rules::{Act, BoardRules};
+use crate::rules::BoardRules;
 
 /// The board module over one store.
 pub struct BoardCore {
-    repo: BoardRepo,
-    rules: BoardRules,
-    cards: Rc<Cards>,
-    broke: RefCell<Option<Rc<FeedBreak>>>,
-    feeds: RefCell<Vec<JoinHandle<()>>>,
+    pub(crate) repo: BoardRepo,
+    pub(crate) rules: BoardRules,
+    pub(crate) cards: Rc<Cards>,
+    pub(crate) declared: Declaration,
+    pub(crate) underway: Underway,
+    pub(crate) broke: RefCell<Option<Rc<FeedBreak>>>,
+    pub(crate) feeds: RefCell<Vec<JoinHandle<()>>>,
 }
 
 impl BoardCore {
-    /// The module over `repo` (its owner is the owner of the store) with the card sources `cards`.
+    /// The module over `repo` (its owner is the owner of the store) with the card sources `cards`. Its writes are handed to
+    /// `underway`, the one of whoever ends the service (`Serving::underway`), so a stop waits for them.
     #[must_use]
-    pub fn new(repo: BoardRepo, cards: Rc<Cards>) -> Self {
+    pub fn new(repo: BoardRepo, cards: Rc<Cards>, underway: Underway) -> Self {
         Self {
             rules: BoardRules::new(repo.owner().clone()),
             repo,
             cards,
+            declared: declared::of_the_form_door(),
+            underway,
             broke: RefCell::default(),
             feeds: RefCell::default(),
         }
@@ -61,16 +63,16 @@ impl BoardCore {
     /// The store handle of ONE connection: written as its actor, from the origin it claimed, as the step if there is one. `request`
     /// = what the caller asked for (`Invocation::canonical()`, never the writes): the same step key with another request is
     /// `step-reused`, not a repetition.
-    fn handle(
+    pub(crate) fn handle(
         &self,
         cx: &Context,
         step: Option<&(String, String)>,
         request: &[u8],
     ) -> Result<BoardRepo, Refusal> {
-        let Caller::Connection { system_id, .. } = &cx.caller else {
+        let Caller::Connection { system_id, .. } = cx.caller() else {
             return Err(Refusal::forbidden("no-connection"));
         };
-        let claimed = &cx.claimed;
+        let claimed = cx.claimed();
         let origin = Origin::new(&claimed.program, &claimed.instance, &claimed.device);
         let mut repo = self.repo.as_actor(actor_iri(system_id)).with_origin(origin);
         if let Some((run, step)) = step {
@@ -95,58 +97,8 @@ fn pairs(args: &[Value]) -> Vec<(String, String)> {
 }
 
 impl ModuleCore for BoardCore {
-    fn level(&self) -> u32 {
-        LEVEL
-    }
-
-    fn provider(&self) -> &str {
-        PROVIDER
-    }
-
-    fn rules(&self) -> &dyn RightsRules {
-        &self.rules
-    }
-
-    async fn page(&self, cx: &Context, q: PageQuery) -> Result<Page, Refusal> {
-        let repo = self.handle(cx, None, &[])?;
-        let skip = offset_of(q.cursor.as_bytes()).map_err(|e| refusal_of_error(&e))?;
-        let asker = Asker {
-            cards: &self.cards,
-            who: cx,
-            rules: &self.rules,
-        };
-        let data = page_data(&repo, asker, &q.form, &q.scope, skip, q.limit)
-            .await
-            .map_err(|e| refusal_of_error(&e))?;
-        let mut page = Page::default();
-        page.records = data
-            .rows
-            .iter()
-            .map(|row| {
-                let mut view = RecordView::default();
-                view.id.clone_from(&row.id);
-                view.may = data.on_record.iter().map(|c| (*c).to_owned()).collect();
-                view.values = row.values.iter().map(|(p, t)| Value::new(p, t)).collect();
-                view
-            })
-            .collect();
-        page.total = Some(data.total as u64);
-        page.may = data.on_set.iter().map(|c| (*c).to_owned()).collect();
-        if data.end < data.total {
-            page.next = data.end.to_string();
-        }
-        Ok(page)
-    }
-
-    async fn blob(&self, _cx: &Context, _record: &str, _field: &str) -> Result<Blob, Refusal> {
-        Err(refusal_of(&problem(
-            UNSUPPORTED,
-            "this module has no image or file field",
-            501,
-        )))
-    }
-
-    async fn apply(&self, cx: &Context, c: Invocation) -> Result<Applied, Refusal> {
+    async fn apply(&self, sent: &Stamped) -> Result<Applied, Refusal> {
+        let (cx, c) = (sent.who(), sent.command().what.clone());
         let plain = |p: Box<fs_rpc::Problem>| refusal_of(&p);
         let expect = parse_expect(c.expect.as_deref().unwrap_or("")).map_err(plain)?;
         let step = match &c.step {
@@ -165,6 +117,7 @@ impl ModuleCore for BoardCore {
             cards: &self.cards,
             who: cx,
             rules: &self.rules,
+            underway: &self.underway,
         };
         match handler.run(&repo, asker, &record, args, expect).await {
             Ok(Ran::Done(done)) => {
@@ -176,7 +129,13 @@ impl ModuleCore for BoardCore {
         }
     }
 
-    async fn revert(&self, cx: &Context, change: &str, step: StepRef) -> Result<Applied, Refusal> {
+    async fn revert(
+        &self,
+        cx: &Context,
+        change: &str,
+        step: StepRef,
+        _at: Utc,
+    ) -> Result<Applied, Refusal> {
         let unknown = || refusal_of(&problem(UNKNOWN_CHANGE, "no such change", 404));
         let id = uuid::Uuid::parse_str(change)
             .ok()
@@ -193,90 +152,5 @@ impl ModuleCore for BoardCore {
             Reverted::Clash(by, paths) => Err(clash(&by, &seen(&repo, &by).await, &paths)),
             Reverted::Failed(why) => Err(refusal_of(&why)),
         }
-    }
-
-    async fn changes(&self, cx: &Context, q: ChangesQuery) -> Result<ChangePage, Refusal> {
-        let repo = self.handle(cx, None, &[])?;
-        let origin = Origin::new(
-            &cx.claimed.program,
-            &cx.claimed.instance,
-            &cx.claimed.device,
-        );
-        let skip = offset_of(q.cursor.as_bytes()).map_err(|e| refusal_of_error(&e))?;
-        let window = (skip, limit_of(q.limit));
-        let (list, more) = changes_page(&repo, &origin, &q.scope, &q.run, window)
-            .await
-            .map_err(|e| refusal_of_error(&e))?;
-        let mut page = ChangePage::default();
-        for a in &list {
-            let mut change = change_ref(a, &seen(&repo, a).await);
-            if !q.scope.is_empty() {
-                // the scope of the query is the board id `resolve_scope` gave
-                change = change.in_scopes(scopes_of(a));
-            }
-            page.changes.push(change);
-        }
-        if more {
-            page.next = (skip + list.len()).to_string();
-        }
-        Ok(page)
-    }
-
-    /// # Panics
-    /// Outside a `LocalSet`: the pump of the store is a local task (`tokio::task::spawn_local`). `Guarded::new` calls this, so build the
-    /// wrapper inside the `LocalSet` of the program.
-    fn feed(&self, sink: ChangeFeed) {
-        // the wrapper registered `on_feed_break` before `feed` (the contract)
-        let broke = self.broke.borrow().clone();
-        let lost = move |loss: FeedLoss| {
-            if let Some(b) = &broke {
-                b(loss);
-            }
-        };
-        let Ok(rx) = self.repo.subscribe_changes() else {
-            lost(FeedLoss::Closed);
-            return;
-        };
-        let task = pump(self.repo.clone(), rx, sink, lost);
-        self.feeds.borrow_mut().push(task);
-    }
-
-    fn on_feed_break(&self, sink: FeedBreak) {
-        *self.broke.borrow_mut() = Some(Rc::new(sink));
-    }
-
-    /// Pattern: Repository (lookup by key); the id or the name of a board becomes the id of the board, so a subscription survives a rename.
-    async fn resolve_scope(
-        &self,
-        cx: &Context,
-        _form: &str,
-        scope: &str,
-    ) -> Result<String, Refusal> {
-        if scope.is_empty() {
-            return Ok(String::new());
-        }
-        // `boards` is the scope of the board list, not one board
-        if scope == crate::pages::BOARDS || scope.starts_with(crate::lanes::LANES) {
-            return Ok(String::new());
-        }
-        let repo = self.handle(cx, None, &[])?;
-        let boards = boards_for(&repo, &self.rules, cx)
-            .await
-            .map_err(|e| refusal_of_error(&rpc_error(e)))?;
-        // 404 for a name that is no board (409 for a name two boards have): never passed through
-        board_named(&boards, scope)
-            .map(|b| b.id.to_string())
-            .map_err(|p| refusal_of(&p))
-    }
-
-    fn follows(&self, cx: &Context, form: &str, scope: &str) -> Result<Follow, Refusal> {
-        if !self.rules.allows(cx, Act::See) {
-            return Err(Refusal::forbidden("not-owner"));
-        }
-        if !form.is_empty() && !serves_cards(form) {
-            return Err(refusal_of(&problem(UNKNOWN_FORM, unknown_form_why(), 404)));
-        }
-        // `scope` is the id `resolve_scope` returned (empty = all)
-        Ok(Follow::in_scope(scope))
     }
 }

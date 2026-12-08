@@ -7,6 +7,7 @@ use async_trait::async_trait;
 use fs_interfaces::module::Context;
 use fs_module_board::{BoardEntry, BoardRepo};
 use fs_objects::{Activity, Outcome};
+use fs_rpc::Underway;
 
 use crate::args::Pairs;
 use crate::cards::Cards;
@@ -21,12 +22,13 @@ pub(crate) const AT_CARD: &str = "card";
 pub(crate) const AT_BOARD: &str = "board";
 pub(crate) const AT_BOARDS: &str = "boards";
 
-/// Pattern: Parameter Object — who runs a command, and where the cards come from.
+/// Pattern: Parameter Object — who runs a command, where the cards come from, and where its write is waited for.
 #[derive(Clone, Copy)]
 pub(crate) struct Asker<'a> {
     pub(crate) cards: &'a Cards,
     pub(crate) who: &'a Context,
     pub(crate) rules: &'a BoardRules,
+    pub(crate) underway: &'a Underway,
 }
 
 /// Pattern: Command — one command of the board module.

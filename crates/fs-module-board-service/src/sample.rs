@@ -85,11 +85,12 @@ pub(crate) fn serve_sample(options: ServerOptions, planning: PathBuf, err: &mut 
     let ServerOptions { socket, actor, .. } = options;
     let identity = ServerIdentity::new("fs-module-board-service", env!("CARGO_PKG_VERSION"));
     let serving = Serving::new(identity).with_heartbeat();
+    let underway = serving.underway.clone();
     let served = run_until_signal_serving(&socket, serving, || async move {
         let repo = sample_repo(&actor).await?;
         let cards = Cards::new(vec![Box::new(TaskCards::new(planning, sample_owner()))]);
         let person = FixedPerson(sample_owner());
-        Ok(Board::new(repo, cards, person, |why| {
+        Ok(Board::new(repo, cards, person, underway, |why| {
             eprintln!(
                 "fs-module-board-service: connection dropped, the system did not say who it is: {why:?}"
             );

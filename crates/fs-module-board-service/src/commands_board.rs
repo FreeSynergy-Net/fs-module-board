@@ -6,7 +6,6 @@
 use async_trait::async_trait;
 use fs_module_board::model::{Board, Source};
 use fs_module_board::{BoardRepo, Boards};
-use fs_rpc::run_to_end;
 
 use crate::args::{Pairs, check_uid, take, take_neighbour, text_args};
 use crate::cards::{keyword_filter, standard_columns};
@@ -59,7 +58,9 @@ impl BoardCommand for CreateBoard {
         let mut board = Board::new(name.trim(), columns);
         board.sources = vec![source];
         let repo = repo.clone();
-        let (id, done) = run_to_end(async move { repo.board_add(board).await })
+        let (id, done) = asker
+            .underway
+            .run_to_end(async move { repo.board_add(board).await })
             .await
             .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
             .map_err(to_problem)?;
@@ -95,7 +96,7 @@ impl BoardCommand for RenameBoard {
     async fn run(
         &self,
         repo: &BoardRepo,
-        _asker: Asker<'_>,
+        asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         expect: Option<u64>,
@@ -112,11 +113,12 @@ impl BoardCommand for RenameBoard {
         let mut board = entry.board.clone();
         board.name = name;
         let repo = repo.clone();
-        let outcome =
-            run_to_end(async move { repo.board_write(id, revision, &board, expect).await })
-                .await
-                .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
-                .map_err(to_problem)?;
+        let outcome = asker
+            .underway
+            .run_to_end(async move { repo.board_write(id, revision, &board, expect).await })
+            .await
+            .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
+            .map_err(to_problem)?;
         Ran::of(outcome, id.to_string(), "board-renamed")
     }
 }
@@ -137,7 +139,7 @@ impl BoardCommand for DeleteBoard {
     async fn run(
         &self,
         repo: &BoardRepo,
-        _asker: Asker<'_>,
+        asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         _expect: Option<u64>,
@@ -147,7 +149,9 @@ impl BoardCommand for DeleteBoard {
         let boards = repo.boards().await.map_err(to_problem)?;
         let id = board_named(&boards, record)?.id;
         let repo = repo.clone();
-        run_to_end(async move { repo.board_delete(id).await })
+        asker
+            .underway
+            .run_to_end(async move { repo.board_delete(id).await })
             .await
             .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
             .map_err(to_problem)?;

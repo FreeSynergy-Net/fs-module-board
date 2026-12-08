@@ -1,0 +1,180 @@
+# Source of catalog/commands.json (`fs-blueprint commands`); the service crate embeds a copy (data/commands.json).
+# `object`, `activity`: what the wrapper asks before a command runs (contract 0.6.0). No command is human-only.
+module = "board"
+contract = "board"
+scope = "own-contract"
+form_source_level = 2
+contract_version = "0.1.0"
+requires = [{ module = "person", required = true, at_least = "0.0.3" }, { module = "planning", required = false, at_least = "0.3.0" }]
+
+[[commands]]
+capability = "board.create"
+object = "Board"
+activity = "Create"
+call = "Boards.create"
+label = "board.cmd.board-create"
+access = "write"
+help = { topic = "board-board-create", text = { en = "Create a board over one kind of object (also when there is no board yet). by is the field of that kind whose value picks the column. Standard columns exist for the kind Task only. With keyword the board shows only the tasks that have this keyword. The answer is the id of the board.", de = "Legt ein Board über eine Art von Objekten an (auch wenn es noch kein Board gibt). by ist das Feld dieser Art, dessen Wert die Spalte bestimmt. Standardspalten gibt es nur für die Art Task. Mit keyword zeigt das Board nur die Aufgaben mit diesem Schlagwort. Die Antwort ist die Id des Boards." } }
+
+[[commands.params]]
+path = "name"
+type = "text"
+required = true
+label = "board.param.name"
+group = "board.group.board"
+hint = "board.hint.name"
+order = 1
+
+[[commands.params]]
+path = "kind"
+type = "text"
+required = true
+label = "board.param.kind"
+group = "board.group.board"
+hint = "board.hint.kind"
+order = 2
+
+[[commands.params]]
+path = "by"
+type = "text"
+required = true
+label = "board.param.by"
+group = "board.group.board"
+hint = "board.hint.by"
+order = 3
+
+[[commands.params]]
+path = "keyword"
+type = "text"
+required = false
+label = "board.param.keyword"
+group = "board.group.board"
+hint = "board.hint.keyword"
+order = 4
+
+[[commands]]
+capability = "board.rename"
+object = "Board"
+activity = "Update"
+call = "Boards.rename"
+label = "board.cmd.board-rename"
+access = "write"
+help = { topic = "board-board-rename", text = { en = "Give a board a new name (record: its id or its name). Columns and cards stay; a change by someone else in between is a conflict, nothing is lost.", de = "Gibt einem Board einen neuen Namen (record: seine Id oder sein Name). Spalten und Karten bleiben; eine Änderung eines anderen dazwischen ist ein Konflikt, nichts geht verloren." } }
+
+[[commands.params]]
+path = "name"
+type = "text"
+required = true
+label = "board.param.name"
+group = "board.group.board"
+hint = "board.hint.new-name"
+order = 1
+
+[[commands]]
+capability = "board.delete"
+object = "Board"
+activity = "Delete"
+call = "Boards.delete"
+label = "board.cmd.board-delete"
+access = "delete"
+question = "board.ask.board-delete"
+help = { topic = "board-board-delete", text = { en = "Delete a board (record: its id or its name); the objects of its cards stay. Only the owner of the store may do it, and the host asks first.", de = "Löscht ein Board (record: seine Id oder sein Name); die Objekte seiner Karten bleiben. Nur der Besitzer des Speichers darf es, und der Host fragt vorher." } }
+params = []
+
+[[commands]]
+capability = "column.create"
+object = "Board"
+activity = "Add"
+call = "Boards.editColumns"
+label = "board.cmd.column-create"
+access = "write"
+help = { topic = "board-column-create", text = { en = "Add a column at the right end of the board.", de = "Fügt rechts am Board eine Spalte an." } }
+
+[[commands.params]]
+path = "id"
+type = "text"
+required = true
+label = "board.param.column-id"
+group = "board.group.board"
+hint = "board.hint.column-id"
+order = 1
+
+[[commands.params]]
+path = "name"
+type = "text"
+required = true
+label = "board.param.column-name"
+group = "board.group.board"
+hint = "board.hint.column-name"
+order = 2
+
+[[commands]]
+capability = "column.limit"
+object = "Board"
+activity = "Update"
+call = "Boards.editColumns"
+label = "board.cmd.column-limit"
+access = "write"
+help = { topic = "board-column-limit", text = { en = "Set the most cards a column should hold (0: no limit). More is shown, never refused.", de = "Setzt, wie viele Karten eine Spalte höchstens halten soll (0: keine Grenze). Mehr wird angezeigt, nie abgelehnt." } }
+
+[[commands.params]]
+path = "column"
+type = "text"
+required = true
+label = "board.param.column"
+group = "board.group.board"
+hint = "board.hint.column"
+order = 1
+
+[[commands.params]]
+path = "limit"
+type = "number"
+required = true
+label = "board.param.limit"
+group = "board.group.board"
+hint = "board.hint.limit"
+order = 2
+
+[[commands]]
+capability = "card.move"
+object = "Board"
+activity = "Move"
+call = "Boards.moveCard"
+label = "board.cmd.card-move"
+access = "write"
+help = { topic = "board-card-move", text = { en = "Move a card to another column or between two cards (after, before: the neighbours; never a number).", de = "Verschiebt eine Karte in eine andere Spalte oder zwischen zwei Karten (after, before: die Nachbarn; nie eine Zahl)." } }
+
+[[commands.params]]
+path = "board"
+type = "text"
+required = true
+label = "board.param.board"
+group = "board.group.place"
+hint = "board.hint.board"
+order = 1
+
+[[commands.params]]
+path = "column"
+type = "text"
+required = true
+label = "board.param.column"
+group = "board.group.place"
+hint = "board.hint.column"
+order = 2
+source = { form = "rows@1.0.0", scope = "lanes:column:{board}" }
+
+[[commands.params]]
+path = "after"
+type = "reference"
+label = "board.param.after"
+group = "board.group.place"
+hint = "board.hint.after"
+order = 3
+
+[[commands.params]]
+path = "before"
+type = "reference"
+label = "board.param.before"
+group = "board.group.place"
+hint = "board.hint.before"
+order = 4

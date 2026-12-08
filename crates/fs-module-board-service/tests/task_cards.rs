@@ -47,7 +47,8 @@ async fn the_tasks_are_for_the_owner_only() {
             let bound = fs_rpc::bind_socket(&socket).await.unwrap();
             let person = owner.clone();
             tokio::task::spawn_local(async move {
-                let service = Planning::new(Arc::new(repo), fs_rpc::FixedPerson(person), |_| {});
+                let ports = fs_rpc::Ports::new(fs_rpc::OsUserIsPerson, fs_rpc::FixedPerson(person));
+                let service = Planning::with_ports(Arc::new(repo), ports, |_| {});
                 let _ = fs_rpc::serve_callers(bound, service, std::future::pending()).await;
             });
             let client = fs_rpc::connect::<tasks::Client>(&socket).await.unwrap();

@@ -84,3 +84,12 @@ pub(crate) fn step_reused() -> Failure {
         422,
     )
 }
+
+/// A refusal of the contract as the error of a `board.capnp` method.
+pub(crate) fn refusal_error(r: fs_interfaces::module::Refusal) -> capnp::Error {
+    if r.status == 422 {
+        rejected(r.detail)
+    } else {
+        capnp::Error::failed(r.detail)
+    }
+}

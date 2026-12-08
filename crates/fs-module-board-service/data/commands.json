@@ -1,0 +1,244 @@
+{
+  "commands": [
+    {
+      "access": "write",
+      "activity": "Create",
+      "call": "Boards.create",
+      "capability": "board.create",
+      "help": {
+        "text": {
+          "de": "Legt ein Board über eine Art von Objekten an (auch wenn es noch kein Board gibt). by ist das Feld dieser Art, dessen Wert die Spalte bestimmt. Standardspalten gibt es nur für die Art Task. Mit keyword zeigt das Board nur die Aufgaben mit diesem Schlagwort. Die Antwort ist die Id des Boards.",
+          "en": "Create a board over one kind of object (also when there is no board yet). by is the field of that kind whose value picks the column. Standard columns exist for the kind Task only. With keyword the board shows only the tasks that have this keyword. The answer is the id of the board."
+        },
+        "topic": "board-board-create"
+      },
+      "label": "board.cmd.board-create",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.name",
+          "label": "board.param.name",
+          "order": 1,
+          "path": "name",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.kind",
+          "label": "board.param.kind",
+          "order": 2,
+          "path": "kind",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.by",
+          "label": "board.param.by",
+          "order": 3,
+          "path": "by",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.keyword",
+          "label": "board.param.keyword",
+          "order": 4,
+          "path": "keyword",
+          "required": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "Boards.rename",
+      "capability": "board.rename",
+      "help": {
+        "text": {
+          "de": "Gibt einem Board einen neuen Namen (record: seine Id oder sein Name). Spalten und Karten bleiben; eine Änderung eines anderen dazwischen ist ein Konflikt, nichts geht verloren.",
+          "en": "Give a board a new name (record: its id or its name). Columns and cards stay; a change by someone else in between is a conflict, nothing is lost."
+        },
+        "topic": "board-board-rename"
+      },
+      "label": "board.cmd.board-rename",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.new-name",
+          "label": "board.param.name",
+          "order": 1,
+          "path": "name",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "delete",
+      "activity": "Delete",
+      "call": "Boards.delete",
+      "capability": "board.delete",
+      "help": {
+        "text": {
+          "de": "Löscht ein Board (record: seine Id oder sein Name); die Objekte seiner Karten bleiben. Nur der Besitzer des Speichers darf es, und der Host fragt vorher.",
+          "en": "Delete a board (record: its id or its name); the objects of its cards stay. Only the owner of the store may do it, and the host asks first."
+        },
+        "topic": "board-board-delete"
+      },
+      "label": "board.cmd.board-delete",
+      "object": "Board",
+      "params": [],
+      "question": "board.ask.board-delete"
+    },
+    {
+      "access": "write",
+      "activity": "Add",
+      "call": "Boards.editColumns",
+      "capability": "column.create",
+      "help": {
+        "text": {
+          "de": "Fügt rechts am Board eine Spalte an.",
+          "en": "Add a column at the right end of the board."
+        },
+        "topic": "board-column-create"
+      },
+      "label": "board.cmd.column-create",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.column-id",
+          "label": "board.param.column-id",
+          "order": 1,
+          "path": "id",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.column-name",
+          "label": "board.param.column-name",
+          "order": 2,
+          "path": "name",
+          "required": true,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "Boards.editColumns",
+      "capability": "column.limit",
+      "help": {
+        "text": {
+          "de": "Setzt, wie viele Karten eine Spalte höchstens halten soll (0: keine Grenze). Mehr wird angezeigt, nie abgelehnt.",
+          "en": "Set the most cards a column should hold (0: no limit). More is shown, never refused."
+        },
+        "topic": "board-column-limit"
+      },
+      "label": "board.cmd.column-limit",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.column",
+          "label": "board.param.column",
+          "order": 1,
+          "path": "column",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.limit",
+          "label": "board.param.limit",
+          "order": 2,
+          "path": "limit",
+          "required": true,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Move",
+      "call": "Boards.moveCard",
+      "capability": "card.move",
+      "help": {
+        "text": {
+          "de": "Verschiebt eine Karte in eine andere Spalte oder zwischen zwei Karten (after, before: die Nachbarn; nie eine Zahl).",
+          "en": "Move a card to another column or between two cards (after, before: the neighbours; never a number)."
+        },
+        "topic": "board-card-move"
+      },
+      "label": "board.cmd.card-move",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.board",
+          "label": "board.param.board",
+          "order": 1,
+          "path": "board",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.column",
+          "label": "board.param.column",
+          "order": 2,
+          "path": "column",
+          "required": true,
+          "source": {
+            "form": "rows@1.0.0",
+            "scope": "lanes:column:{board}"
+          },
+          "type": "text"
+        },
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.after",
+          "label": "board.param.after",
+          "order": 3,
+          "path": "after",
+          "type": "reference"
+        },
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.before",
+          "label": "board.param.before",
+          "order": 4,
+          "path": "before",
+          "type": "reference"
+        }
+      ]
+    }
+  ],
+  "contract": "board",
+  "contract_version": "0.1.0",
+  "form_source_level": 2,
+  "generated": "by `fs-blueprint commands` from commands.toml: do not edit",
+  "module": "board",
+  "requires": [
+    {
+      "at_least": "0.0.3",
+      "module": "person",
+      "required": true
+    },
+    {
+      "at_least": "0.3.0",
+      "module": "planning",
+      "required": false
+    }
+  ],
+  "scope": "own-contract",
+  "version": "0.1.0"
+}

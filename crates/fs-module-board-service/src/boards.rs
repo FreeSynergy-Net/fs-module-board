@@ -10,15 +10,15 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use fs_interfaces::board_capnp::boards;
-use fs_interfaces::module::{Ask, Context, Refusal, RightsRules as _};
+use fs_interfaces::module::{Ask, Context, Declaration, RightsRules as _};
 use fs_module_board::model::{Board, Column};
 use fs_module_board::{BoardEntry, BoardRepo, Boards, Error, Revision};
 use fs_objects::ObjectId;
-use fs_rpc::{Ports, READ_COMMAND, Seat, run_to_end};
+use fs_rpc::{Ports, READ_COMMAND, Seat, Underway};
 use fs_types::Utc;
 
 use crate::cards::{Cards, Seen, no_fields, standard_columns};
-use crate::errors::{rejected, rpc_error};
+use crate::errors::{refusal_error, rejected, rpc_error};
 use crate::pages::boards_for;
 use crate::rules::{Act, BoardRules};
 use crate::source::{self, kind_of};
@@ -31,19 +31,14 @@ pub(crate) struct BoardsImpl {
     pub(crate) cards: Rc<Cards>,
     pub(crate) rules: BoardRules,
     pub(crate) ports: Rc<Ports>,
+    /// The keys the doors of this contract may ask (`declared.rs`).
+    pub(crate) doors: Rc<Declaration>,
+    pub(crate) underway: Underway,
     /// The seat of this connection, shared with the form door; `None` = no known person, who gets nothing.
     pub(crate) seat: Option<Rc<Seat>>,
 }
 
 type Done = Result<(), capnp::Error>;
-
-fn refusal_error(r: Refusal) -> capnp::Error {
-    if r.status == 422 {
-        rejected(r.detail)
-    } else {
-        capnp::Error::failed(r.detail)
-    }
-}
 
 fn now() -> Utc {
     let millis = std::time::SystemTime::now()
@@ -66,7 +61,15 @@ impl BoardsImpl {
 
     /// The profile step of the seat for `command`.
     async fn cleared(&self, command: &str) -> Done {
-        let cleared = self.ports.clears(self.seat()?, command, now()).await;
+        let seat = self.seat()?;
+        // reading is a word of the wrapper; every other key is one the module declares
+        let cleared = if command == READ_COMMAND {
+            self.ports.clears(seat, command, now()).await
+        } else {
+            self.ports
+                .clears_declared(seat, &self.doors, command, now())
+                .await
+        };
         cleared.map_err(|r| rejected(format!("forbidden: outside the profile: {}", r.detail)))
     }
 
@@ -109,7 +112,8 @@ impl BoardsImpl {
         board: Board,
     ) -> capnp::Result<BoardEntry> {
         let repo = self.repo.clone();
-        run_to_end(async move { repo.board_edit(id, revision, board).await })
+        self.underway
+            .run_to_end(async move { repo.board_edit(id, revision, board).await })
             .await?
             .map_err(rpc_error)
     }
@@ -144,7 +148,9 @@ impl boards::Server for BoardsImpl {
         let mut board = Board::new(name.trim(), columns);
         board.sources = vec![source];
         let repo = self.repo.clone();
-        let (id, _) = run_to_end(async move { repo.board_add(board).await })
+        let (id, _) = self
+            .underway
+            .run_to_end(async move { repo.board_add(board).await })
             .await?
             .map_err(rpc_error)?;
         let entry = self.stored(id).await?;

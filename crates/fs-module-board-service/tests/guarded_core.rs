@@ -1,4 +1,4 @@
-//! The rule of the board on `Guarded<BoardCore>` itself, with a hand-made context: no seat, no profile step in front of it. Over
+//! The rule of the board on `BoardCore` itself (the wrapper hands out no core), with a hand-made context: no seat, no profile step in front of it. Over
 //! the socket a bot without a run never gets this far (`rights.rs`), so the rule is proven here.
 //!
 //! The refusal of the board is `not-owner`, for another person and for the owner's bot alike; it has no reason of its own for
@@ -13,11 +13,11 @@ mod common;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fs_interfaces::module::{Actor, Ask, Caller, Context, ModuleCore as _, PageQuery, Verdict};
+use fs_interfaces::module::{Actor, Ask, Caller, Context, ModuleRead as _, PageQuery, Verdict};
 use fs_module_board::BoardRepo;
 use fs_module_board_service::BoardCore;
 use fs_objects::{Store, TursoStore};
-use fs_rpc::{Guarded, Ports};
+use fs_rpc::Underway;
 use fs_types::{PersonRef, Utc};
 use tokio::task::LocalSet;
 
@@ -42,12 +42,7 @@ async fn only_the_owner_as_a_person_writes_and_strangers_see_nothing() {
             let store: Arc<dyn Store> = Arc::new(store);
             let repo = BoardRepo::new(store, "https://local.invalid/users/owner", owner.clone());
             let cards = common::fake_cards(common::visible(&[]));
-            let ports = Ports::new(
-                |_: &fs_rpc::Caller| Actor::Person,
-                |_: &fs_rpc::Caller| None,
-            );
-            let guarded = Guarded::new(BoardCore::new(repo, Rc::new(cards)), ports);
-            let core = guarded.core();
+            let core = BoardCore::new(repo, Rc::new(cards), Underway::new());
             let writes = [
                 "board.create",
                 "board.rename",

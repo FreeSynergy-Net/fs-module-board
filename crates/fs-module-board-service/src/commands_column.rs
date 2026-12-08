@@ -5,7 +5,7 @@
 use async_trait::async_trait;
 use fs_module_board::model::{Board, Column};
 use fs_module_board::{BoardRepo, Boards};
-use fs_rpc::run_to_end;
+use fs_rpc::Underway;
 
 use crate::args::{Pairs, check_uid, take, text_args};
 use crate::commands::{AT_BOARD, Asker, BoardCommand, Ran, board_named};
@@ -13,6 +13,7 @@ use crate::errors::{BAD_ARGS, Failure, INTERNAL, REJECTED, UNKNOWN_RECORD, boxed
 
 /// Apply `change` to the board `record` (id or name) and write it.
 async fn edit(
+    underway: &Underway,
     repo: &BoardRepo,
     record: &str,
     expect: Option<u64>,
@@ -32,7 +33,8 @@ async fn edit(
     let mut board = entry.board.clone();
     change(&mut board)?;
     let repo = repo.clone();
-    let outcome = run_to_end(async move { repo.board_write(id, revision, &board, expect).await })
+    let outcome = underway
+        .run_to_end(async move { repo.board_write(id, revision, &board, expect).await })
         .await
         .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
         .map_err(to_problem)?;
@@ -55,18 +57,25 @@ impl BoardCommand for CreateColumn {
     async fn run(
         &self,
         repo: &BoardRepo,
-        _asker: Asker<'_>,
+        asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         expect: Option<u64>,
     ) -> Result<Ran, Failure> {
         let mut got = text_args(args, &["id", "name"])?;
         let (id, name) = (take(&mut got, "id")?, take(&mut got, "name")?);
-        edit(repo, record, expect, "column-created", |board| {
-            // a column id twice or empty is refused by the check of the board
-            board.columns.push(Column::new(&id, &name, &[]));
-            Ok(())
-        })
+        edit(
+            asker.underway,
+            repo,
+            record,
+            expect,
+            "column-created",
+            |board| {
+                // a column id twice or empty is refused by the check of the board
+                board.columns.push(Column::new(&id, &name, &[]));
+                Ok(())
+            },
+        )
         .await
     }
 }
@@ -87,7 +96,7 @@ impl BoardCommand for LimitColumn {
     async fn run(
         &self,
         repo: &BoardRepo,
-        _asker: Asker<'_>,
+        asker: Asker<'_>,
         record: &str,
         args: &Pairs,
         expect: Option<u64>,
@@ -97,14 +106,21 @@ impl BoardCommand for LimitColumn {
         let limit: u32 = take(&mut got, "limit")?
             .parse()
             .map_err(|_| boxed(BAD_ARGS, "`limit` is not a whole number (0 = none)", 400))?;
-        edit(repo, record, expect, "column-limited", |board| {
-            let found = board.columns.iter_mut().find(|c| c.id == column);
-            let Some(found) = found else {
-                return Err(boxed(REJECTED, format!("no column {column:?}"), 422));
-            };
-            found.wip_limit = (limit != 0).then_some(limit);
-            Ok(())
-        })
+        edit(
+            asker.underway,
+            repo,
+            record,
+            expect,
+            "column-limited",
+            |board| {
+                let found = board.columns.iter_mut().find(|c| c.id == column);
+                let Some(found) = found else {
+                    return Err(boxed(REJECTED, format!("no column {column:?}"), 422));
+                };
+                found.wip_limit = (limit != 0).then_some(limit);
+                Ok(())
+            },
+        )
         .await
     }
 }

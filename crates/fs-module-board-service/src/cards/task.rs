@@ -118,7 +118,7 @@ impl CardSource for TaskCards {
         Box::pin(async move {
             self.serves(ask.source)?;
             // After the checks of the source: they say the same to everybody and read nothing.
-            if ask.who.actor != Actor::Person || ask.who.person != self.owner {
+            if ask.who.actor() != Actor::Person || ask.who.person() != &self.owner {
                 return Ok(CardPage::default());
             }
             let texts = self.read().await.map_err(|e| refusal_of_error(&e))?;

@@ -102,7 +102,13 @@ impl World {
             move |_: &Caller| who.borrow().0,
             move |_: &Caller| Some(of.borrow().1.clone()),
         );
-        let board = Board::with_ports(world.repo.clone(), cards(), world.wired(ports), |_| {});
+        let board = Board::with_ports(
+            world.repo.clone(),
+            cards(),
+            world.wired(ports),
+            fs_rpc::Underway::new(),
+            |_| {},
+        );
         world.listen(&world.socket, board).await;
         let owner = Seat::connect(&world.socket).await;
         world.id = common::board_with(&owner.contract, &["a", "b", "c"]).await;
@@ -145,7 +151,13 @@ impl World {
             |_: &Caller| Actor::Person,
             move |_: &Caller| Some(owner.clone()),
         );
-        let board = Board::with_ports(self.repo.clone(), cards(), self.wired(ports), |_| {});
+        let board = Board::with_ports(
+            self.repo.clone(),
+            cards(),
+            self.wired(ports),
+            fs_rpc::Underway::new(),
+            |_| {},
+        );
         self.doors.set(self.doors.get() + 1);
         let socket = self.dir.join(format!("r{}.sock", self.doors.get()));
         self.listen(&socket, board.door(run)).await;

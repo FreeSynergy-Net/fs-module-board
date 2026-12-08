@@ -5,7 +5,6 @@
 
 use async_trait::async_trait;
 use fs_module_board::{BoardRepo, Boards};
-use fs_rpc::run_to_end;
 
 use crate::args::{Pairs, check_uid, take, take_neighbour, text_args};
 use crate::cards::no_fields;
@@ -64,11 +63,12 @@ impl BoardCommand for MoveCard {
             )
             .map_err(|why| boxed(REJECTED, why, 422))?;
         let repo = repo.clone();
-        let outcome =
-            run_to_end(async move { repo.board_write(id, revision, &board, expect).await })
-                .await
-                .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
-                .map_err(to_problem)?;
+        let outcome = asker
+            .underway
+            .run_to_end(async move { repo.board_write(id, revision, &board, expect).await })
+            .await
+            .map_err(|e| boxed(INTERNAL, e.to_string(), 500))?
+            .map_err(to_problem)?;
         Ran::of(outcome, record.to_owned(), "card-moved")
     }
 }
