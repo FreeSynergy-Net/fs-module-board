@@ -21,7 +21,7 @@ use fs_interfaces::object::Command;
 use fs_module_board::model::Column;
 use fs_module_board::{BoardRepo, Boards as _};
 use fs_module_board_service::BoardCore;
-use fs_objects::{Store, TursoStore};
+use fs_objects::{ChangeFilter, Store, TursoStore};
 use fs_rpc::Underway;
 use fs_types::{PersonRef, Utc};
 use tokio::task::LocalSet;
@@ -159,7 +159,7 @@ async fn a_change_without_its_note_stays_unnamed_beside_a_later_named_one() {
                 .board_create("work", Vec::new(), columns)
                 .await
                 .unwrap();
-            let heads = repo.changes_of(&Default::default()).await.unwrap();
+            let heads = repo.changes_of(&ChangeFilter::default()).await.unwrap();
             let made = heads.last().unwrap().id.as_uuid().to_string();
             let cards = common::fake_cards(common::visible(&[]));
             let core = BoardCore::new(repo, Rc::new(cards), Underway::new());

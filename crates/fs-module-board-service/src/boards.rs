@@ -15,9 +15,9 @@ use fs_module_board::model::{Board, Column};
 use fs_module_board::{BoardEntry, BoardRepo, Boards, Error, Revision};
 use fs_objects::ObjectId;
 use fs_rpc::{Ports, READ_COMMAND, Seat, Underway};
-use fs_types::Utc;
 
 use crate::cards::{Cards, Seen, no_fields, standard_columns};
+use crate::clock::now;
 use crate::errors::{refusal_error, rejected, rpc_error};
 use crate::pages::boards_for;
 use crate::rules::{Act, BoardRules};
@@ -39,13 +39,6 @@ pub(crate) struct BoardsImpl {
 }
 
 type Done = Result<(), capnp::Error>;
-
-fn now() -> Utc {
-    let millis = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
-    Utc::from_millis(millis)
-}
 
 impl BoardsImpl {
     fn seat(&self) -> capnp::Result<&Seat> {

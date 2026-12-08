@@ -16,6 +16,7 @@ mod boards;
 mod cards;
 mod catalog_file;
 mod changes;
+mod clock;
 mod commands;
 mod commands_board;
 mod commands_card;

@@ -186,7 +186,7 @@ mod tests {
         let source = Source::new(KIND, "progress");
         assert!(cards.cards(CardAsk::new(&person, &source)).await.is_err());
         let page = cards.cards(CardAsk::new(&run, &source)).await.unwrap();
-        assert!(page.cards.is_empty());
+        assert_eq!(page.cards.len(), 0);
     }
 
     #[test]
