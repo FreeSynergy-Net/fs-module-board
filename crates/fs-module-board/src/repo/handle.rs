@@ -20,8 +20,10 @@ pub struct BoardRepo {
     pub(super) queries: Arc<dyn ObjectQuery>,
     /// Who writes, for whom, from where and in which step: every write of this handle goes through it (`write_by`).
     pub(super) by: By,
+    /// The command that writes through this handle; noted with every unit (see `command_note.rs`).
+    pub(super) command: Option<Arc<str>>,
     /// Set for sample data: every write is refused with this text (nothing is written).
-    read_only: Option<Arc<str>>,
+    pub(super) read_only: Option<Arc<str>>,
     pub(super) instance: String,
     /// One write flow at a time: each reads, decides and writes, and a backend may yield in between.
     pub(super) writes: Arc<tokio::sync::Mutex<()>>,
@@ -50,6 +52,7 @@ impl BoardRepo {
             objects,
             queries,
             by: By::new(actor, owner),
+            command: None,
             read_only: None,
             instance: "local.invalid".into(),
             writes: Arc::default(),

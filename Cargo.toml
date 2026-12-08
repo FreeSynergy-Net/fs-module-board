@@ -15,9 +15,9 @@ rust-version = "1.89"
 # pinned at the same commit so the tree holds one of each. No tag of the board while this block is here.
 [patch.freesynergy]
 fs-rpc = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "a584db2016fb4ac647b3120f72db2e092a663c10" }
-fs-modules-planning = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "2288714dbbc9ed424adc610408005be75df3118f" }
-fs-modules-planning-client = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "2288714dbbc9ed424adc610408005be75df3118f" }
-fs-tasks-core = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "2288714dbbc9ed424adc610408005be75df3118f" }
-fs-tasks-sample = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "2288714dbbc9ed424adc610408005be75df3118f" }
-fs-person-service = { git = "https://github.com/FreeSynergy-Net/fs-module-person", rev = "8083d3a4c8ed5f149c935e856e1c11ea62cb912d" }
-fs-person = { git = "https://github.com/FreeSynergy-Net/fs-module-person", rev = "8083d3a4c8ed5f149c935e856e1c11ea62cb912d" }
+fs-modules-planning = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d" }
+fs-modules-planning-client = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d" }
+fs-tasks-core = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d" }
+fs-tasks-sample = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d" }
+fs-person-service = { git = "https://github.com/FreeSynergy-Net/fs-module-person", rev = "33a3450bab9532fae9b231476c82ab6170777bf3" }
+fs-person = { git = "https://github.com/FreeSynergy-Net/fs-module-person", rev = "33a3450bab9532fae9b231476c82ab6170777bf3" }

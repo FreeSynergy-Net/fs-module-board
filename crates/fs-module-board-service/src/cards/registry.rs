@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fs_interfaces::board::{CardAsk, CardSource, ColumnAsk, ColumnSource, Source as AskSource};
-use fs_interfaces::module::{Actor, Context, Refusal, Value};
+use fs_interfaces::module::{Context, Refusal, Value};
 use fs_interfaces::object::{ConditionSpec, Disclosure, Object as _, Registry};
 use fs_module_board::model::{Board, Card, Layout, Source};
 
@@ -112,7 +112,7 @@ impl Cards {
     ) -> Result<Seen, Refusal> {
         let kind = kind_of(board);
         let mut seen = Seen::default();
-        if who.actor() != Actor::Person {
+        if !who.in_person() {
             seen.cards = board
                 .place
                 .keys()

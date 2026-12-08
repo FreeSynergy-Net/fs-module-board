@@ -4,6 +4,7 @@
 
 mod backend;
 mod boards;
+mod command_note;
 mod handle;
 mod history;
 mod unit;

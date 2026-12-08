@@ -11,7 +11,11 @@ impl BoardRepo {
     /// The writes as ONE unit; a refusal of the store that is not a clash is an error.
     pub(super) async fn write_unit(&self, writes: Vec<Write>) -> Result<Outcome> {
         self.check_writable()?;
-        Ok(self.objects.write_by(&self.by, writes).await?)
+        let outcome = self.objects.write_by(&self.by, writes).await?;
+        if let Outcome::Done(done) = &outcome {
+            self.note_command(&done.head).await;
+        }
+        Ok(outcome)
     }
 
     /// One object as its own unit; anything but `Done` is an error (no `expect` is given here, so a clash cannot be).

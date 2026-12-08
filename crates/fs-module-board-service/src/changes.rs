@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use fs_module_board::BoardRepo;
 use fs_module_board::model::Board;
-use fs_objects::{Activity, ActivityId, ChangeFilter, Origin, Outcome};
+use fs_objects::{Activity, ActivityId, ActivityKind, ChangeFilter, Origin, Outcome};
 
 use crate::commands::Done;
 use crate::errors::{
@@ -97,6 +97,43 @@ pub(crate) async fn changes_page(
     all.reverse();
     let more = all.len() > skip + limit;
     Ok((all.into_iter().skip(skip).take(limit).collect(), more))
+}
+
+/// The command that made the unit `id`; for an undo (of an undo, however deep) the ORIGINAL one. `None`: no such unit, or no
+/// command is noted for it.
+pub(crate) async fn command_made(
+    repo: &BoardRepo,
+    id: ActivityId,
+) -> fs_module_board::Result<Option<String>> {
+    let Some(mut head) = repo.activity_of(id).await? else {
+        return Ok(None);
+    };
+    if head.unit.is_some() || !is_change(&head) {
+        return Ok(None);
+    }
+    // an undo names a member of the unit it takes back, which is older: the walk ends
+    while let Some(target) = head.target {
+        let Some(member) = repo.activity_of(target).await? else {
+            return Ok(None);
+        };
+        let next = match member.unit {
+            Some(unit) => repo.activity_of(unit).await?,
+            None => Some(member),
+        };
+        match next {
+            Some(older) if older.id.as_uuid() < head.id.as_uuid() => head = older,
+            _ => return Ok(None),
+        }
+    }
+    repo.command_noted(&head).await
+}
+
+/// A log entry that changed state (the note of a command and other log-only entries are no changes).
+pub(crate) fn is_change(a: &Activity) -> bool {
+    matches!(
+        a.kind,
+        ActivityKind::Create | ActivityKind::Update | ActivityKind::Delete | ActivityKind::Undo
+    )
 }
 
 /// What taking a change back came to.

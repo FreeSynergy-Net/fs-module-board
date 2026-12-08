@@ -14,7 +14,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use fs_interfaces::module::{
-    Applied, Caller, Context, Declaration, FeedBreak, ModuleCore, Refusal, StepRef, Value,
+    Applied, Caller, ClearedRevert, Context, Declaration, FeedBreak, ModuleCore, Refusal, StepRef,
+    Value,
 };
 use fs_interfaces::object::Stamped;
 use fs_module_board::BoardRepo;
@@ -25,13 +26,13 @@ use tokio::task::JoinHandle;
 
 use crate::args::{Pairs, parse_expect, parse_step};
 use crate::cards::Cards;
-use crate::changes::{Reverted, revert_of, seen, seen_of_head};
+use crate::changes::{Reverted, command_made, revert_of, seen, seen_of_head};
 use crate::commands::{Asker, Ran, command};
 use crate::core_conv::{applied, clash, refusal_of};
 use crate::declared;
-use crate::errors::{UNKNOWN_CHANGE, UNKNOWN_COMMAND, problem};
+use crate::errors::{UNKNOWN_CHANGE, UNKNOWN_COMMAND, problem, to_problem};
 use crate::root::actor_iri;
-use crate::rules::BoardRules;
+use crate::rules::{Act, BoardRules};
 
 /// The board module over one store.
 pub struct BoardCore {
@@ -96,6 +97,11 @@ fn pairs(args: &[Value]) -> Vec<(String, String)> {
         .collect()
 }
 
+fn activity_id(change: &str) -> Option<ActivityId> {
+    let id = uuid::Uuid::parse_str(change).ok()?;
+    ActivityId::from_uuid(id).ok()
+}
+
 impl ModuleCore for BoardCore {
     async fn apply(&self, sent: &Stamped) -> Result<Applied, Refusal> {
         let (cx, c) = (sent.who(), sent.command().what.clone());
@@ -109,7 +115,9 @@ impl ModuleCore for BoardCore {
             let why = format!("no command {:?}", c.command);
             return Err(refusal_of(&problem(UNKNOWN_COMMAND, why, 404)));
         };
-        let repo = self.handle(cx, step.as_ref(), &c.canonical())?;
+        let repo = self
+            .handle(cx, step.as_ref(), &c.canonical())?
+            .for_command(&c.command);
         let args = pairs(&c.args);
         let args: &Pairs = &args;
         let record = c.record.unwrap_or_default();
@@ -131,16 +139,13 @@ impl ModuleCore for BoardCore {
 
     async fn revert(
         &self,
-        cx: &Context,
-        change: &str,
+        cleared: ClearedRevert<'_>,
         step: StepRef,
         _at: Utc,
     ) -> Result<Applied, Refusal> {
+        let (cx, change) = (cleared.cx(), cleared.change());
         let unknown = || refusal_of(&problem(UNKNOWN_CHANGE, "no such change", 404));
-        let id = uuid::Uuid::parse_str(change)
-            .ok()
-            .and_then(|u| ActivityId::from_uuid(u).ok())
-            .ok_or_else(unknown)?;
+        let id = activity_id(change).ok_or_else(unknown)?;
         let step = parse_step(&step.run, &step.step).map_err(|p| refusal_of(&p))?;
         // the store fingerprints a revert itself (it knows the whole request: the change); the bytes here only name it
         let repo = self.handle(cx, step.as_ref(), change.as_bytes())?;
@@ -152,5 +157,19 @@ impl ModuleCore for BoardCore {
             Reverted::Clash(by, paths) => Err(clash(&by, &seen(&repo, &by).await, &paths)),
             Reverted::Failed(why) => Err(refusal_of(&why)),
         }
+    }
+
+    /// Who may not see the boards gets the same `None` as for a text that is no change id, an unknown change and a change
+    /// without a noted command.
+    async fn command_of(&self, cx: &Context, change: &str) -> Result<Option<String>, Refusal> {
+        let Some(id) = activity_id(change) else {
+            return Ok(None);
+        };
+        if !self.rules.allows(cx, Act::See) {
+            return Ok(None);
+        }
+        command_made(&self.repo, id)
+            .await
+            .map_err(|e| refusal_of(&to_problem(e)))
     }
 }

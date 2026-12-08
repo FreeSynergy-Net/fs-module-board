@@ -6,7 +6,7 @@
 //! The same object answers the form (`fs_rpc::Guarded`) and the contract `board.capnp` (`boards.rs`). Moving the profiles into
 //! the profile store of the settings module is open.
 
-use fs_interfaces::module::{Actor, Ask, Context, HiddenReason, RightsRules, Verdict};
+use fs_interfaces::module::{Ask, Context, HiddenReason, RightsRules, Verdict};
 use fs_types::PersonRef;
 
 /// The fields of a record that are the board's own data. Every other field belongs to a card and its owner module.
@@ -45,7 +45,7 @@ struct Profile {
 const OWNER: Profile = Profile {
     may: &[Act::See, Act::Fields, Act::Edit, Act::Move, Act::Remove],
 };
-/// A bot that acts for the owner.
+/// A bot or a run that acts for the owner.
 const OWNER_BOT: Profile = Profile { may: &[Act::See] };
 /// Anybody else.
 const STRANGER: Profile = Profile { may: &[] };
@@ -76,12 +76,8 @@ impl BoardRules {
         if who.person() != &self.owner {
             return &STRANGER;
         }
-        // an actor this code does not know is not proven a person
-        if who.actor() == Actor::Person {
-            &OWNER
-        } else {
-            &OWNER_BOT
-        }
+        // only a person acting themselves: a run on the person's seat, and an actor this code does not know, are not that
+        if who.in_person() { &OWNER } else { &OWNER_BOT }
     }
 
     pub(crate) fn allows(&self, who: &Context, act: Act) -> bool {

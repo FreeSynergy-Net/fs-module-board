@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 
 use fs_interfaces::board::{Card, CardAsk, CardPage, CardSource, Source};
-use fs_interfaces::module::{Actor, Refusal, Value};
+use fs_interfaces::module::{Refusal, Value};
 use fs_interfaces::object::{Keyed, ObjectRef, Reply};
 use fs_interfaces::tasks_capnp::tasks;
 use fs_jscalendar::time::{Zone, fmt_utc, parse_local};
@@ -118,7 +118,7 @@ impl CardSource for TaskCards {
         Box::pin(async move {
             self.serves(ask.source)?;
             // After the checks of the source: they say the same to everybody and read nothing.
-            if ask.who.actor() != Actor::Person || ask.who.person() != &self.owner {
+            if !ask.who.in_person() || ask.who.person() != &self.owner {
                 return Ok(CardPage::default());
             }
             let texts = self.read().await.map_err(|e| refusal_of_error(&e))?;
@@ -141,7 +141,7 @@ impl CardSource for TaskCards {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use fs_interfaces::module::{Caller, Context};
+    use fs_interfaces::module::{Actor, Caller, Context};
     use fs_interfaces::object::{ConditionSpec, Disclosure, Object as _};
 
     #[test]

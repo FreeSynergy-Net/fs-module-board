@@ -12,7 +12,7 @@ use std::sync::Arc;
 use fs_interfaces::module::{Refusal, Value};
 use fs_interfaces::object::{
     ABOUT_KIND, ABOUT_RECORD, Answer, Answering, Bound, Condition, ConditionMaker, ConditionSpec,
-    Dispatch, Keyed, Registry, Router,
+    Dispatch, Keyed, Makers, Registry, Router,
 };
 use fs_module_board::model::Filter;
 use fs_tasks_core::Task;
@@ -100,11 +100,7 @@ impl Keyed for KeywordMaker {
 }
 
 impl ConditionMaker for KeywordMaker {
-    fn make(
-        &self,
-        bound: &Bound,
-        _makers: &Registry<dyn ConditionMaker>,
-    ) -> Result<Box<dyn Condition>, Refusal> {
+    fn make(&self, bound: &Bound, _makers: &dyn Makers) -> Result<Box<dyn Condition>, Refusal> {
         if !bound.parts().is_empty() {
             return Err(bad("task.keyword has no parts"));
         }

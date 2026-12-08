@@ -2,6 +2,9 @@
 
 ## Unreleased (contract 0.6.0)
 
+- SECURITY (review before release): owner rules and card fields are for a person acting in person only; a run on the person's own seat gets what a bot gets. The command of every unit of change is noted in the log and `command_of` answers it (the original one for an undo, `None` for who may not see the boards); only such a change can be taken back (older changes and column removals are refused). Needs person and planning 0.4. Written by a worker with the help of Claude (Anthropic).
+- Auf Deutsch: SICHERHEIT (vor dem Release prüfen): Eigentümerregeln und Kartenfelder nur für eine selbst handelnde Person; ein run auf ihrem Platz bekommt, was ein Bot bekommt. Zu jeder Änderungseinheit wird der Befehl festgehalten, `command_of` nennt ihn; nur eine solche Änderung lässt sich zurücknehmen. Braucht person und planning 0.4. Mit KI-Hilfe geschrieben (Claude Sonnet 5.5, worker).
+
 - The service follows the contract 0.6.0: `BoardCore` is `ModuleRead` and `ModuleCore`; the declaration comes from `catalog/commands.json`, now generated from `commands.toml` (`object`, `activity`); `Boards` asks every changing key with `Ports::clears_declared` (`data/doors.json` adds `column.remove`). `BoardCore::new` and `Board::new`, `with_actor`, `with_ports` take the `Underway` of the serving, so a stop waits for the writes. Does not build with the revisions pinned in `Cargo.toml` until the bundle is landed. Written with AI help (Claude Sonnet 5.5, worker).
 
 ## Unreleased (lib-rank)

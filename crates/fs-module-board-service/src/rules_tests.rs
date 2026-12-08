@@ -92,3 +92,22 @@ fn every_field_of_the_card_form_is_the_boards_own_or_asked_of_the_card() {
         );
     }
 }
+
+/// A run on the owner's own seat carries the person, but nobody acts in person: it gets what a bot of the owner gets.
+#[test]
+fn a_run_of_the_owner_gets_no_owner_rules() {
+    let owner = fs_objects::testing::owner();
+    let rules = BoardRules::new(owner.clone());
+    let profile = fs_interfaces::object::ProfileRef::named("test").unwrap();
+    let who = context(Actor::Person, owner).in_run(profile);
+    for (command, allowed) in [
+        ("form.read", true),
+        ("card.move", false),
+        ("column.remove", false),
+        ("change.revert", false),
+    ] {
+        let ask = Ask::new(&who, command, None, Utc::from_millis(0));
+        assert_eq!(rules.may(&ask).is_allowed(), allowed, "{command}");
+    }
+    assert!(rules.hidden(&who, "a", "title").is_some());
+}

@@ -107,11 +107,12 @@ impl BoardsImpl {
 
     async fn edit(
         &self,
+        command: &str,
         id: ObjectId,
         revision: Revision,
         board: Board,
     ) -> capnp::Result<BoardEntry> {
-        let repo = self.repo.clone();
+        let repo = self.repo.for_command(command);
         self.underway
             .run_to_end(async move { repo.board_edit(id, revision, board).await })
             .await?
@@ -147,7 +148,7 @@ impl boards::Server for BoardsImpl {
         checked.map_err(refusal_error)?;
         let mut board = Board::new(name.trim(), columns);
         board.sources = vec![source];
-        let repo = self.repo.clone();
+        let repo = self.repo.for_command("board.create");
         let (id, _) = self
             .underway
             .run_to_end(async move { repo.board_add(board).await })
@@ -242,7 +243,15 @@ impl boards::Server for BoardsImpl {
         board
             .set_order_seen(&order.cards, &seen)
             .map_err(rejected)?;
-        let entry = self.edit(id, revision, board).await?;
+        // one note per unit: the strongest key of the call (`column.remove` is no command of the form door: not taken back there)
+        let command = if removes {
+            "column.remove"
+        } else if adds {
+            "column.create"
+        } else {
+            "column.limit"
+        };
+        let entry = self.edit(command, id, revision, board).await?;
         write_board(results.get().init_board(), &entry, &seen)
     }
 
@@ -287,7 +296,7 @@ impl boards::Server for BoardsImpl {
         board
             .place_card(&layout, &uid, &column, after, before)
             .map_err(rejected)?;
-        let entry = self.edit(id, revision, board).await?;
+        let entry = self.edit("card.move", id, revision, board).await?;
         let mut ids = seen.ids();
         ids.insert(uid);
         write_board(results.get().init_board(), &entry, &ids)

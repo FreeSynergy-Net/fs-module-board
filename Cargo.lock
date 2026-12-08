@@ -795,8 +795,8 @@ dependencies = [
 
 [[package]]
 name = "fs-modules-planning"
-version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=2288714dbbc9ed424adc610408005be75df3118f#2288714dbbc9ed424adc610408005be75df3118f"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d#93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -815,8 +815,8 @@ dependencies = [
 
 [[package]]
 name = "fs-modules-planning-client"
-version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=2288714dbbc9ed424adc610408005be75df3118f#2288714dbbc9ed424adc610408005be75df3118f"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d#93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -862,8 +862,8 @@ dependencies = [
 
 [[package]]
 name = "fs-person"
-version = "0.3.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-person?rev=8083d3a4c8ed5f149c935e856e1c11ea62cb912d#8083d3a4c8ed5f149c935e856e1c11ea62cb912d"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-person?rev=33a3450bab9532fae9b231476c82ab6170777bf3#33a3450bab9532fae9b231476c82ab6170777bf3"
 dependencies = [
  "async-trait",
  "capnp",
@@ -888,15 +888,17 @@ dependencies = [
 
 [[package]]
 name = "fs-person-service"
-version = "0.3.1"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-person?rev=8083d3a4c8ed5f149c935e856e1c11ea62cb912d#8083d3a4c8ed5f149c935e856e1c11ea62cb912d"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-person?rev=33a3450bab9532fae9b231476c82ab6170777bf3#33a3450bab9532fae9b231476c82ab6170777bf3"
 dependencies = [
  "capnp",
  "capnp-rpc",
  "fs-interfaces",
+ "fs-kernel-registry",
  "fs-objects",
  "fs-person",
  "fs-rpc",
+ "fs-trusted-path 0.5.0 (registry+https://github.com/FreeSynergy-Net/fs-crates)",
  "fs-types",
  "tokio",
  "uuid",
@@ -912,7 +914,7 @@ dependencies = [
  "chrono",
  "fs-interfaces",
  "fs-objects",
- "fs-trusted-path",
+ "fs-trusted-path 0.5.0 (git+https://github.com/FreeSynergy-Net/fs-kernel-rpc?rev=a584db2016fb4ac647b3120f72db2e092a663c10)",
  "fs-types",
  "futures",
  "rustix 1.1.6",
@@ -924,8 +926,8 @@ dependencies = [
 
 [[package]]
 name = "fs-tasks-core"
-version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=2288714dbbc9ed424adc610408005be75df3118f#2288714dbbc9ed424adc610408005be75df3118f"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d#93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d"
 dependencies = [
  "async-trait",
  "chrono",
@@ -942,13 +944,24 @@ dependencies = [
 
 [[package]]
 name = "fs-tasks-sample"
-version = "0.3.2"
-source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=2288714dbbc9ed424adc610408005be75df3118f#2288714dbbc9ed424adc610408005be75df3118f"
+version = "0.4.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-module-planning?rev=93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d#93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d"
 dependencies = [
  "chrono",
  "fs-person-directory",
  "fs-tasks-core",
  "fs-types",
+]
+
+[[package]]
+name = "fs-trusted-path"
+version = "0.5.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "457dfa6223576a823c44be9f9eb10f814323eac9be96083c0288c5a756fd4809"
+dependencies = [
+ "rustix 1.1.6",
+ "same-file",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2267,6 +2280,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
+name = "same-file"
+version = "1.0.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
+dependencies = [
+ "winapi-util",
+]
+
+[[package]]
 name = "scoped-tls"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3147,6 +3169,15 @@ dependencies = [
  "home",
  "once_cell",
  "rustix 0.38.44",
+]
+
+[[package]]
+name = "winapi-util"
+version = "0.1.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

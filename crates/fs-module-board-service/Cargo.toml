@@ -26,12 +26,12 @@ fs-types = { version = "0.1", registry = "freesynergy" }
 # The reader of the embedded `data/commands.json` and the `Declaration` the wrapper asks (contract 0.6.0).
 fs-module = { version = "0.5.4", registry = "freesynergy" }
 # The owner is the person "me" of the module person, asked from its service and never made up.
-fs-person-service = { version = "0.3", registry = "freesynergy", features = ["client"] }
+fs-person-service = { version = "0.4", registry = "freesynergy", features = ["client"] }
 # The cards of the kind `Task`: the socket from the client of the planning module, the values by the JSCalendar model.
-fs-modules-planning-client = { version = "0.3", registry = "freesynergy" }
-fs-tasks-core = { version = "0.3", registry = "freesynergy" }
+fs-modules-planning-client = { version = "0.4", registry = "freesynergy" }
+fs-tasks-core = { version = "0.4", registry = "freesynergy" }
 # Sample mode only (`--sample`): the board and the one owner of the task sample.
-fs-tasks-sample = { version = "0.3", registry = "freesynergy" }
+fs-tasks-sample = { version = "0.4", registry = "freesynergy" }
 fs-jscalendar = { version = "0.1", registry = "freesynergy" }
 capnp = "0.27"
 capnp-rpc = "0.27"
@@ -46,7 +46,7 @@ fs-objects = { version = "0.1.1", registry = "freesynergy", features = ["testing
 # The conformance suite of the contract `module_v1` and the reader of `catalog/commands.json` the host uses.
 fs-module = { version = "0.5.4", registry = "freesynergy", features = ["conformance"] }
 # The real planning service inside a test, for the card source of tasks.
-fs-modules-planning = { version = "0.3", registry = "freesynergy" }
+fs-modules-planning = { version = "0.4", registry = "freesynergy" }
 tempfile = "3"
 uuid = "1"
 tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros"] }

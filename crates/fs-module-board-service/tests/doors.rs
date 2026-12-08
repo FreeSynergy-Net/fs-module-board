@@ -110,7 +110,7 @@ fn a_run_of_an_unknown_profile_or_of_another_person_passes_no_door() {
 
 #[test]
 fn the_budget_of_a_run_is_one_for_the_contract_and_the_form() {
-    // the watch key is listed too, so a refused watch is the budget and not a missing key
+    // the watch key is listed too, so a refused watch is not a missing key
     let mut keys = ALL.to_vec();
     keys.push("change.watch");
     run(&[("two".to_owned(), keys)], async |world| {
@@ -127,6 +127,7 @@ fn the_budget_of_a_run_is_one_for_the_contract_and_the_form() {
         refused_with(list.map(drop), BUDGET, "the third step");
         let cards = page(&seat, CARDS, "work").await;
         refused_with(cards.map(drop), BUDGET, "the page after it");
-        refused_with(watch(&seat, "work").await, BUDGET, "the watch after it");
+        // since fs-rpc of 0.6.0 a seat of a run watches nothing at all
+        refused_with(watch(&seat, "work").await, "run-seat", "the watch after it");
     });
 }

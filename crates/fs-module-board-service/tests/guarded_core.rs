@@ -13,7 +13,11 @@ mod common;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use fs_interfaces::module::{Actor, Ask, Caller, Context, ModuleRead as _, PageQuery, Verdict};
+use fs_interfaces::module::{
+    Actor, Ask, Caller, Context, ModuleCore as _, ModuleRead as _, PageQuery, StepRef, Value,
+    Verdict, admit_revert,
+};
+use fs_interfaces::object::Command;
 use fs_module_board::BoardRepo;
 use fs_module_board_service::BoardCore;
 use fs_objects::{Store, TursoStore};
@@ -87,5 +91,50 @@ async fn only_the_owner_as_a_person_writes_and_strangers_see_nothing() {
                 }
             }
         })
+        .await;
+}
+
+/// `command_of` names the command of a change, of its undo and of the redo; a stranger and an unknown id get `None`.
+#[tokio::test(flavor = "current_thread")]
+async fn a_change_names_its_command_to_who_may_see_it() {
+    let dir = tempfile::Builder::new().prefix("gc").tempdir().unwrap();
+    LocalSet::new()
+        .run_until(Box::pin(async {
+            let owner = common::owner();
+            let options = fs_objects::OpenOptions::default().with_owner(owner.clone());
+            let store = TursoStore::open_with(dir.path().join("objects.db"), options)
+                .await
+                .unwrap();
+            let store: Arc<dyn Store> = Arc::new(store);
+            let repo = BoardRepo::new(store, "https://local.invalid/users/owner", owner.clone());
+            let cards = common::fake_cards(common::visible(&[]));
+            let core = BoardCore::new(repo, Rc::new(cards), Underway::new());
+            let who = context(Actor::Person, owner);
+            let mut command = Command::new("Board", "Create", "board.create");
+            command.what.command = "board.create".into();
+            command.what.args = vec![
+                Value::new("name", "named"),
+                Value::new("kind", "Task"),
+                Value::new("by", "progress"),
+            ];
+            let sent = command.stamped_by_connection(who.clone(), Utc::from_millis(0));
+            let done = core.apply(&sent).await.unwrap();
+            let mut change = done.change.unwrap().activity;
+            let stranger = context(Actor::Person, common::other());
+            for _ in 0..3 {
+                let named = core.command_of(&who, &change).await.unwrap();
+                assert_eq!(named.as_deref(), Some("board.create"));
+                assert_eq!(core.command_of(&stranger, &change).await.unwrap(), None);
+                let cleared = admit_revert(&core, &who, &change).await.ok().unwrap();
+                let undone = core
+                    .revert(cleared, StepRef::new("", ""), Utc::from_millis(0))
+                    .await
+                    .unwrap();
+                change = undone.change.unwrap().activity;
+            }
+            for never in ["", "any", "00000000-0000-7000-8000-000000000000"] {
+                assert_eq!(core.command_of(&who, never).await.unwrap(), None, "{never}");
+            }
+        }))
         .await;
 }
