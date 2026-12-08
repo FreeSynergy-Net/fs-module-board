@@ -15,6 +15,21 @@ use fs_module::{
 use fs_module_board_service::{FORM_CARDS, FORM_ROWS, LEVEL, command_ids};
 use tokio::task::LocalSet;
 
+/// The rows the suite cannot run on this fixture (nothing to lock, black out, filter or reserve to people).
+const ALLOWED_SKIPS: [&str; 11] = [
+    "6 unknown scope",
+    "9 ",
+    "11 forbidden",
+    "18 twice",
+    "20 blob",
+    "22 standard values",
+    "23 function sets",
+    "L2-9 gone",
+    "HR",
+    "W1-W10",
+    "TC1-TC6",
+];
+
 struct Fixture {
     client: form_source::Client,
     other: form_source::Client,
@@ -162,6 +177,12 @@ async fn the_suite_of_module_v1_passes() {
             })
             .await;
             assert!(report.failures.is_empty(), "{:#?}", report.failures);
+            let odd: Vec<_> = report
+                .skipped
+                .iter()
+                .filter(|s| !ALLOWED_SKIPS.iter().any(|a| s.starts_with(a)))
+                .collect();
+            assert!(odd.is_empty(), "{odd:#?}");
             println!("checked {} skipped {:#?}", report.checked, report.skipped);
         })
         .await;

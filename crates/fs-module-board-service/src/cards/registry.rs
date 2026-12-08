@@ -177,3 +177,68 @@ impl Cards {
         }))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fs_interfaces::board::{Card as Given, CardPage};
+    use fs_interfaces::module::{Actor, Caller};
+    use fs_interfaces::object::{Keyed, ObjectRef, ProfileRef, Reply};
+    use fs_module_board::model::Place;
+
+    /// Pattern: Test Double — a source that gives its card with a title to whoever asks.
+    struct Open;
+
+    impl Keyed for Open {
+        fn key(&self) -> &'static str {
+            "Task"
+        }
+    }
+
+    impl CardSource for Open {
+        fn serves(&self, _: &AskSource) -> Result<(), Refusal> {
+            Ok(())
+        }
+
+        fn cards<'a>(&'a self, _: CardAsk<'a>) -> Reply<'a, CardPage> {
+            let mut card = Given::new(ObjectRef::new("Task", "a"), "needs-action");
+            card.values = vec![Value::new("title", "secret")];
+            Box::pin(async move { Ok(CardPage::new(vec![card], "")) })
+        }
+    }
+
+    /// A run on the owner's own seat carries the person, but nobody acts in person: the source is not asked for it.
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_run_on_the_owners_seat_gets_no_card_fields() {
+        let caller = Caller::Connection {
+            system_id: "1".into(),
+            system_name: None,
+        };
+        let owner = fs_objects::testing::owner();
+        let person = Context::from_connection(caller, Actor::Person, owner);
+        let run = person.clone().in_run(ProfileRef::named("test").unwrap());
+        let place = Place {
+            column: "todo".into(),
+            key: "m".into(),
+            moves: 0,
+        };
+        let board = Board {
+            name: "work".into(),
+            sources: vec![Source {
+                kind: "Task".into(),
+                filter: None,
+                by: "progress".into(),
+            }],
+            columns: Vec::new(),
+            place: BTreeMap::from([("a".to_owned(), place)]),
+            lanes: BTreeMap::new(),
+        };
+        let cards = Cards::new(vec![Box::new(Open)]);
+        let asked = Disclosure::only(["title"]);
+        let seen = cards.seen(&person, &board, &asked).await.unwrap();
+        assert_eq!(seen.fields["a"].len(), 1, "the person gets the field");
+        let seen = cards.seen(&run, &board, &asked).await.unwrap();
+        assert!(seen.fields.is_empty(), "{:?}", seen.fields);
+        assert!(seen.cards.iter().all(|c| c.value.is_empty()));
+    }
+}

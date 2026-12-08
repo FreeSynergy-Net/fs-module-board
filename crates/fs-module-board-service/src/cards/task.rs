@@ -170,6 +170,25 @@ mod tests {
         assert!(task_of("{}").is_none());
     }
 
+    /// A run on the owner's own seat is no person: nothing is read for it. Nobody listens on the socket, so reading would fail.
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_run_on_the_owners_seat_gets_no_card() {
+        let owner = fs_objects::testing::owner();
+        let cards = TaskCards::new(PathBuf::from("/nonexistent/planning.sock"), owner.clone());
+        let caller = Caller::Connection {
+            system_id: "1".into(),
+            system_name: None,
+        };
+        let person = Context::from_connection(caller, Actor::Person, owner);
+        let run = person
+            .clone()
+            .in_run(fs_interfaces::object::ProfileRef::named("test").unwrap());
+        let source = Source::new(KIND, "progress");
+        assert!(cards.cards(CardAsk::new(&person, &source)).await.is_err());
+        let page = cards.cards(CardAsk::new(&run, &source)).await.unwrap();
+        assert!(page.cards.is_empty());
+    }
+
     #[test]
     fn serves_reads_nothing_and_refuses_what_cannot_be_served() {
         // No planning service listens on this socket and no runtime runs: an answer that read would not be `Ok`.

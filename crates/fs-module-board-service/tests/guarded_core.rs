@@ -18,7 +18,8 @@ use fs_interfaces::module::{
     Verdict, admit_revert,
 };
 use fs_interfaces::object::Command;
-use fs_module_board::BoardRepo;
+use fs_module_board::model::Column;
+use fs_module_board::{BoardRepo, Boards as _};
 use fs_module_board_service::BoardCore;
 use fs_objects::{Store, TursoStore};
 use fs_rpc::Underway;
@@ -135,6 +136,45 @@ async fn a_change_names_its_command_to_who_may_see_it() {
             for never in ["", "any", "00000000-0000-7000-8000-000000000000"] {
                 assert_eq!(core.command_of(&who, never).await.unwrap(), None, "{never}");
             }
+        }))
+        .await;
+}
+
+/// A change without its own note never borrows the note of a later change of the same board.
+#[tokio::test(flavor = "current_thread")]
+async fn a_change_without_its_note_stays_unnamed_beside_a_later_named_one() {
+    let dir = tempfile::Builder::new().prefix("gc").tempdir().unwrap();
+    LocalSet::new()
+        .run_until(Box::pin(async {
+            let owner = common::owner();
+            let options = fs_objects::OpenOptions::default().with_owner(owner.clone());
+            let store = TursoStore::open_with(dir.path().join("objects.db"), options)
+                .await
+                .unwrap();
+            let store: Arc<dyn Store> = Arc::new(store);
+            let repo = BoardRepo::new(store, "https://local.invalid/users/owner", owner.clone());
+            // made by the store itself, so the creation has no note
+            let columns = vec![Column::new("todo", "Todo", &[])];
+            let board = repo
+                .board_create("work", Vec::new(), columns)
+                .await
+                .unwrap();
+            let heads = repo.changes_of(&Default::default()).await.unwrap();
+            let made = heads.last().unwrap().id.as_uuid().to_string();
+            let cards = common::fake_cards(common::visible(&[]));
+            let core = BoardCore::new(repo, Rc::new(cards), Underway::new());
+            let who = context(Actor::Person, owner);
+            let mut command = Command::new("Board", "Update", "column.limit");
+            command.what.command = "column.limit".into();
+            command.what.record = Some(board.id.to_string());
+            command.what.args = vec![Value::new("column", "todo"), Value::new("limit", "2")];
+            let sent = command.stamped_by_connection(who.clone(), Utc::from_millis(0));
+            let done = core.apply(&sent).await.unwrap();
+            let later = done.change.unwrap().activity;
+            let named = core.command_of(&who, &later).await.unwrap();
+            assert_eq!(named.as_deref(), Some("column.limit"));
+            assert_eq!(core.command_of(&who, &made).await.unwrap(), None);
+            assert!(admit_revert(&core, &who, &made).await.is_err());
         }))
         .await;
 }
