@@ -1,5 +1,5 @@
-//! The rows of the placement: the connectors of a board as THIS asker reads them (scope `connectors:<board>`) and the places of the
-//! cards of a `free` board (scope `places:<board>`), both `rows@1.0.0`.
+//! The rows of the placement: the connectors of a board as THIS asker reads them (scope `board-connectors:<board>`) and the places of the
+//! cards of a `free` board (scope `board-places:<board>`), both `rows@1.0.0`.
 //!
 //! Pattern: Projection — the model decides what an end is (`Board::connectors_seen`: a card, hidden, gone); this file only turns the
 //! answer into rows. The cards are the ones the card source gives THIS asker (a bot gets references only), so an end the asker may
@@ -20,9 +20,9 @@ use crate::pages::{Row, boards_for};
 use crate::rules::Act;
 
 /// The scope prefix of the connector lists.
-pub(crate) const CONNECTORS: &str = "connectors:";
+pub(crate) const CONNECTORS: &str = "board-connectors:";
 /// The scope prefix of the lists of free places.
-pub(crate) const PLACES: &str = "places:";
+pub(crate) const PLACES: &str = "board-places:";
 
 /// The one board of the scope, as this asker may see it.
 async fn one_board(
@@ -52,7 +52,7 @@ fn said(end: &End) -> (&'static str, &str) {
     }
 }
 
-/// The rows of `connectors:<board>`: one per connector, with its ends as THIS asker reads them.
+/// The rows of `board-connectors:<board>`: one per connector, with its ends as THIS asker reads them.
 pub(crate) async fn connector_rows(
     repo: &BoardRepo,
     asker: Asker<'_>,
@@ -97,7 +97,7 @@ pub(crate) async fn connector_rows(
         .collect())
 }
 
-/// The rows of `places:<board>`: the place of every card of a `free` board that THIS asker sees, bottom of the stack first.
+/// The rows of `board-places:<board>`: the place of every card of a `free` board that THIS asker sees, bottom of the stack first.
 ///
 /// # Errors
 /// The board is not a free board (it has no free places; its cards stand in columns: `cards-in-columns`).
@@ -110,7 +110,7 @@ pub(crate) async fn place_rows(
     let board = &entry.board;
     if board.placement().kind() != FREE {
         let why = format!(
-            "the board {:?} is no free board: places:<board> lists free places",
+            "the board {:?} is no free board: board-places:<board> lists free places",
             board.name
         );
         return Err(boxed(UNKNOWN_SCOPE, why, 404).into_error());

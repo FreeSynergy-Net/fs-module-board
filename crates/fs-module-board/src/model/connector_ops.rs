@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use super::connector::{End, StyleName};
 use super::{Board, Connector, ConnectorId, ConnectorRefusal, ConnectorView};
 
-/// What `connector.edit` changes; what is `None` stays.
+/// What `board.connector.edit` changes; what is `None` stays.
 #[derive(Clone, Debug, Default)]
 pub struct ConnectorChange {
     /// The new start card.
@@ -22,7 +22,7 @@ pub struct ConnectorChange {
 }
 
 impl Board {
-    /// `connector.add`: a new connector.
+    /// `board.connector.add`: a new connector.
     ///
     /// # Errors
     /// The identity is taken.
@@ -38,7 +38,7 @@ impl Board {
         Ok(())
     }
 
-    /// `connector.edit`: change what `change` names; the connector is written as ONE field.
+    /// `board.connector.edit`: change what `change` names; the connector is written as ONE field.
     ///
     /// # Errors
     /// No connector has this identity, or the result is no connector.
@@ -61,7 +61,7 @@ impl Board {
         Ok(())
     }
 
-    /// `connector.remove`: the one way a connector goes.
+    /// `board.connector.remove`: the one way a connector goes.
     ///
     /// # Errors
     /// No connector has this identity.

@@ -4,7 +4,7 @@
 //! connector), so two people who change different connectors merge connector by connector, whatever the placement kind is. It
 //! names two cards by their ids and never copies them. The style is a NAME of the style layer ([`StyleName`]), never a colour or a
 //! raw string; how the arrow runs (anchors, route) is the drawing of the canvas, not the board's. A connector whose card is gone
-//! is not deleted: it reads as dangling (`Board::connectors_seen`); only `connector.remove` deletes.
+//! is not deleted: it reads as dangling (`Board::connectors_seen`); only `board.connector.remove` deletes.
 
 use std::fmt;
 

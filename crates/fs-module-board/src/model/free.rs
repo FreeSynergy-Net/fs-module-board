@@ -94,7 +94,7 @@ impl From<GeometryProblem> for PlaceRefusal {
     }
 }
 
-/// What `place.set` sets on a free board: the place and the size, and whether the card goes in front of the others. A card
+/// What `board.place.set` sets on a free board: the place and the size, and whether the card goes in front of the others. A card
 /// that is not in front keeps its rank in the stack (a card without a place goes to the front).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FreeValue {

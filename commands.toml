@@ -324,7 +324,7 @@ hint = "board.hint.target-lane"
 order = 2
 
 [[commands]]
-capability = "place.set"
+capability = "board.place.set"
 object = "Board"
 activity = "Move"
 call = "Boards.moveCard"
@@ -387,13 +387,13 @@ hint = "board.hint.front"
 order = 6
 
 [[commands]]
-capability = "connector.add"
+capability = "board.connector.add"
 object = "Board"
 activity = "Add"
 call = "Boards.editColumns"
 label = "board.cmd.connector-add"
 access = "write"
-help = { topic = "board-connector-add", text = { en = "Add a connector (an arrow) from one card to another card of the board (record: its id or its name), with a label and a style name. A connector stays when a card goes; only connector.remove deletes it." } }
+help = { topic = "board-connector-add", text = { en = "Add a connector (an arrow) from one card to another card of the board (record: its id or its name), with a label and a style name. A connector stays when a card goes; only board.connector.remove deletes it." } }
 
 [[commands.params]]
 path = "id"
@@ -441,7 +441,7 @@ hint = "board.hint.style"
 order = 5
 
 [[commands]]
-capability = "connector.edit"
+capability = "board.connector.edit"
 object = "Board"
 activity = "Update"
 call = "Boards.editColumns"
@@ -495,7 +495,7 @@ hint = "board.hint.style"
 order = 5
 
 [[commands]]
-capability = "connector.remove"
+capability = "board.connector.remove"
 object = "Board"
 activity = "Remove"
 call = "Boards.editColumns"

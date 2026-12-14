@@ -62,14 +62,23 @@ const OWNER_BOT: Profile = Profile { may: &[Act::See] };
 /// Anybody else.
 const STRANGER: Profile = Profile { may: &[] };
 
+/// The key of the command that places a card (contract `board`, command `place.set`).
+pub(crate) const PLACE_SET: &str = "board.place.set";
+/// The key of the command that adds a connector.
+pub(crate) const CONNECTOR_ADD: &str = "board.connector.add";
+/// The key of the command that changes a connector.
+pub(crate) const CONNECTOR_EDIT: &str = "board.connector.edit";
+/// The key of the command that removes a connector.
+pub(crate) const CONNECTOR_REMOVE: &str = "board.connector.remove";
+
 /// What a command needs. The ONE place: a key that is not listed here changes a board.
 #[allow(clippy::match_same_arms)] // the connector keys are listed on purpose: the default is not their right
 fn act_of(command: &str) -> Act {
     match command {
         fs_rpc::READ_COMMAND | fs_rpc::WATCH_COMMAND => Act::See,
-        "card.move" | "place.set" => Act::Move,
+        "card.move" | PLACE_SET => Act::Move,
         "column.remove" | "lane.remove" => Act::Remove,
-        "connector.add" | "connector.edit" | "connector.remove" => Act::Edit,
+        CONNECTOR_ADD | CONNECTOR_EDIT | CONNECTOR_REMOVE => Act::Edit,
         _ => Act::Edit,
     }
 }

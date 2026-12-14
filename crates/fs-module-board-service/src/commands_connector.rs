@@ -1,7 +1,7 @@
-//! `connector.add`, `connector.edit` and `connector.remove`: one change of the connectors of one board.
+//! `board.connector.add`, `board.connector.edit` and `board.connector.remove`: one change of the connectors of one board.
 //!
 //! Pattern: Command + Tell, don't ask — the board is told what is wanted and answers yes or the reason (`ConnectorRefusal`); only
-//! `connector.remove` deletes. The cards at the ends must be cards this asker sees on the board. A connector is one field of the
+//! `board.connector.remove` deletes. The cards at the ends must be cards this asker sees on the board. A connector is one field of the
 //! board, whatever the placement kind is; written with the revision that was read.
 
 use async_trait::async_trait;
@@ -16,6 +16,7 @@ use crate::commands::{AT_BOARD, Asker, BoardCommand, Ran, board_named};
 use crate::commands_column::edit;
 use crate::core_conv::problem_of;
 use crate::errors::{Failure, REJECTED, UNKNOWN_RECORD, boxed, to_problem};
+use crate::rules::{CONNECTOR_ADD, CONNECTOR_EDIT, CONNECTOR_REMOVE};
 
 #[allow(clippy::unnecessary_box_returns)] // `Failure` is the boxed problem every command of the door returns
 fn refused(why: &ConnectorRefusal) -> Failure {
@@ -53,14 +54,14 @@ async fn on_board(
     Ok(())
 }
 
-/// `connector.add`: a connector `id` from the card `from` to the card `to` on the board `record`, with a `label` and a `style` (a
+/// `board.connector.add`: a connector `id` from the card `from` to the card `to` on the board `record`, with a `label` and a `style` (a
 /// style name; none = the default style).
 pub(crate) struct AddConnector;
 
 #[async_trait(?Send)]
 impl BoardCommand for AddConnector {
     fn id(&self) -> &'static str {
-        "connector.add"
+        CONNECTOR_ADD
     }
 
     fn offered_at(&self) -> &'static str {
@@ -97,13 +98,13 @@ impl BoardCommand for AddConnector {
     }
 }
 
-/// `connector.edit`: what is given of `from`, `to`, `label` and `style` changes at the connector `connector`; the rest stays.
+/// `board.connector.edit`: what is given of `from`, `to`, `label` and `style` changes at the connector `connector`; the rest stays.
 pub(crate) struct EditConnector;
 
 #[async_trait(?Send)]
 impl BoardCommand for EditConnector {
     fn id(&self) -> &'static str {
-        "connector.edit"
+        CONNECTOR_EDIT
     }
 
     fn offered_at(&self) -> &'static str {
@@ -147,13 +148,13 @@ impl BoardCommand for EditConnector {
     }
 }
 
-/// `connector.remove`: the connector `connector` goes. The only way a connector is deleted.
+/// `board.connector.remove`: the connector `connector` goes. The only way a connector is deleted.
 pub(crate) struct RemoveConnector;
 
 #[async_trait(?Send)]
 impl BoardCommand for RemoveConnector {
     fn id(&self) -> &'static str {
-        "connector.remove"
+        CONNECTOR_REMOVE
     }
 
     fn offered_at(&self) -> &'static str {

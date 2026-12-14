@@ -37,9 +37,9 @@ fn who_may_see_edit_and_move() {
         "lane.rename",
         "lane.move",
         "lane.remove",
-        "connector.add",
-        "connector.edit",
-        "connector.remove",
+        "board.connector.add",
+        "board.connector.edit",
+        "board.connector.remove",
         "change.revert",
         "something.new",
     ];
@@ -63,7 +63,7 @@ fn who_may_see_edit_and_move() {
         for (commands, allowed) in [
             (&see[..], may[0]),
             (&edit[..], may[1]),
-            (&["card.move", "place.set"], may[2]),
+            (&["card.move", "board.place.set"], may[2]),
         ] {
             for command in commands {
                 let ask = Ask::new(&who, command, None, Utc::from_millis(0));
@@ -110,8 +110,8 @@ fn a_run_of_the_owner_gets_no_owner_rules() {
     for (command, allowed) in [
         ("form.read", true),
         ("card.move", false),
-        ("place.set", false),
-        ("connector.add", false),
+        ("board.place.set", false),
+        ("board.connector.add", false),
         ("column.remove", false),
         ("lane.add", false),
         ("lane.remove", false),

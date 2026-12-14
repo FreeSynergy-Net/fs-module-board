@@ -18,11 +18,11 @@ without one the command is refused and nothing is lost. `catalog/commands.json` 
 **Placement and connectors:** where the cards of a board stand is the trait `Placement` (`model::placement`; one table of the kinds,
 `KINDS`). The kind is board data: `column-rank` (the default; a column and a rank key per card, as before) or `free` (cards at free places
 on a canvas). A kind is chosen when the board is made (`board.create` with `placement`) and is not changed by a write. On a `free` board
-the command `place.set` writes ONE card: `x`, `y`, `width`, `height` (exact decimals, width and height above zero) and `front` to bring it
+the command `board.place.set` writes ONE card: `x`, `y`, `width`, `height` (exact decimals, width and height above zero) and `front` to bring it
 in front; the stacking order is a rank key. A `free` board has no columns and no lanes: `card.move` and `lane.*` are refused with a typed
-reason, as is `place.set` on a column board (`wrong-kind-for-this-board`). Connectors (`connector.add`, `connector.edit`,
-`connector.remove`) are arrows between two cards with a label and a style NAME, on a board of any kind; a connector whose card is gone is
-read as dangling and stays, only `connector.remove` deletes it.
+reason, as is `board.place.set` on a column board (`wrong-kind-for-this-board`). Connectors (`board.connector.add`, `board.connector.edit`,
+`board.connector.remove`) are arrows between two cards with a label and a style NAME, on a board of any kind; a connector whose card is gone is
+read as dangling and stays, only `board.connector.remove` deletes it.
 
 **Package:** `metainfo.xml` says what the package offers and needs. `.github/workflows/release.yml` calls fs-tool-release and builds, from
 a version tag only, the RPM `fs-module-board` and a Windows MSI (kind module, binary `fs-module-board-service`). Nothing is released

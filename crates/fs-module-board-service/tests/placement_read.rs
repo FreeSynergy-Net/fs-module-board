@@ -1,4 +1,4 @@
-//! The read scopes `connectors:<board>` and `places:<board>` and two writers of free places, through the real door.
+//! The read scopes `board-connectors:<board>` and `board-places:<board>` and two writers of free places, through the real door.
 //!
 //! Pattern: Table-driven test over the real service; the store is seeded before the service starts. The askers are the owner in
 //! person, the owner's bot and another person; a card id that an asker never saw must not reach them in any row.
@@ -86,7 +86,7 @@ async fn place(seat: &Seat, card: &str, x: &str) -> Result<String, (String, Stri
         ("width", "10"),
         ("height", "10"),
     ];
-    common::invoke_why(&seat.form, "place.set", card, &args).await
+    common::invoke_why(&seat.form, "board.place.set", card, &args).await
 }
 
 fn go<F: std::future::Future<Output = ()>>(f: impl FnOnce(std::path::PathBuf) -> F) {
@@ -109,7 +109,7 @@ fn connectors_are_read_per_asker_and_a_card_the_asker_never_saw_tells_no_id() {
         let (world, owner) = serve(&dir).await;
         place(&owner, "a", "1").await.unwrap();
         place(&owner, "b", "2").await.unwrap();
-        let all = rows(&owner, "connectors:wb").await.unwrap();
+        let all = rows(&owner, "board-connectors:wb").await.unwrap();
         assert_eq!(all.len(), 2);
         let c1 = of(&all, "c1");
         assert_eq!((c1["from"].as_str(), c1["to"].as_str()), ("a", "b"));
@@ -121,14 +121,14 @@ fn connectors_are_read_per_asker_and_a_card_the_asker_never_saw_tells_no_id() {
         // b is on the board but the owner cannot see it now: hidden, no id
         world.source.borrow_mut().remove("b");
         let owner = world.owner().await;
-        let now = rows(&owner, "connectors:wb").await.unwrap();
+        let now = rows(&owner, "board-connectors:wb").await.unwrap();
         let c1 = of(&now, "c1");
         assert_eq!((c1["to-end"].as_str(), c1["to"].as_str()), ("hidden", ""));
         assert_eq!(c1["dangling"], "false");
         world.source.borrow_mut().insert("b".into());
         // the bot sees the cards that stand at a place (references), not the ghost
         let bot = world.seat(Actor::Bot, common::owner()).await;
-        match rows(&bot, "connectors:wb").await {
+        match rows(&bot, "board-connectors:wb").await {
             Ok(rows) => {
                 let text = format!("{rows:?}");
                 assert!(!text.contains("ghost"), "{text}");
@@ -137,9 +137,9 @@ fn connectors_are_read_per_asker_and_a_card_the_asker_never_saw_tells_no_id() {
         }
         // another person gets nothing, not even the name of the board
         let other = world.seat(Actor::Person, common::other()).await;
-        assert!(rows(&other, "connectors:wb").await.is_err());
-        assert!(rows(&owner, "connectors:").await.is_err());
-        assert!(rows(&owner, "connectors:nowhere").await.is_err());
+        assert!(rows(&other, "board-connectors:wb").await.is_err());
+        assert!(rows(&owner, "board-connectors:").await.is_err());
+        assert!(rows(&owner, "board-connectors:nowhere").await.is_err());
     });
 }
 
@@ -149,7 +149,7 @@ fn free_places_are_read_like_the_column_places_and_only_of_a_free_board() {
         let (world, owner) = serve(&dir).await;
         place(&owner, "a", "1.5").await.unwrap();
         place(&owner, "b", "2").await.unwrap();
-        let listed = rows(&owner, "places:wb").await.unwrap();
+        let listed = rows(&owner, "board-places:wb").await.unwrap();
         let ids: Vec<&str> = listed.iter().map(|(id, _)| id.as_str()).collect();
         assert_eq!(ids, ["a", "b"], "bottom of the stack first");
         let a = of(&listed, "a");
@@ -159,7 +159,7 @@ fn free_places_are_read_like_the_column_places_and_only_of_a_free_board() {
         // a card the asker does not see has no row
         world.source.borrow_mut().remove("b");
         let owner = world.owner().await;
-        let ids: Vec<String> = rows(&owner, "places:wb")
+        let ids: Vec<String> = rows(&owner, "board-places:wb")
             .await
             .unwrap()
             .into_iter()
@@ -168,9 +168,9 @@ fn free_places_are_read_like_the_column_places_and_only_of_a_free_board() {
         assert_eq!(ids, ["a"]);
         world.source.borrow_mut().insert("b".into());
         // a column board has no free places; another person gets nothing
-        assert!(rows(&owner, "places:cols").await.is_err());
+        assert!(rows(&owner, "board-places:cols").await.is_err());
         let other = world.seat(Actor::Person, common::other()).await;
-        assert!(rows(&other, "places:wb").await.is_err());
+        assert!(rows(&other, "board-places:wb").await.is_err());
     });
 }
 
@@ -191,7 +191,7 @@ fn two_writers_move_different_cards_of_a_free_board_and_both_writes_survive() {
                 place(seat, card, x).await.unwrap();
             }
         }
-        let listed = rows(&one, "places:wb").await.unwrap();
+        let listed = rows(&one, "board-places:wb").await.unwrap();
         assert_eq!(of(&listed, "a")["x"], "11");
         assert_eq!(of(&listed, "b")["x"], "22");
         assert_eq!(of(&listed, "c")["x"], "0");

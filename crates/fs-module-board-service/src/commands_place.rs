@@ -1,4 +1,4 @@
-//! `place.set`: a card at the place its board's placement kind takes; `connector.add`, `connector.edit`, `connector.remove`.
+//! `board.place.set`: a card at the place its board's placement kind takes; `board.connector.add`, `board.connector.edit`, `board.connector.remove`.
 //!
 //! Pattern: Command + Tell, don't ask — the command hands the arguments to the placement object of the board and gets yes or a typed
 //! refusal (`PlaceRefusal`, its code first in the detail); the rules of a place stand in the object, never here. Only the board is
@@ -15,6 +15,7 @@ use crate::cards::no_fields;
 use crate::commands::{AT_CARD, Asker, BoardCommand, Ran, board_named};
 use crate::core_conv::problem_of;
 use crate::errors::{BAD_ARGS, Failure, INTERNAL, REJECTED, UNKNOWN_RECORD, boxed, to_problem};
+use crate::rules::PLACE_SET;
 
 /// A refusal of a placement as the answer of the command: the code, then what is wrong or missing; nothing was changed.
 #[allow(clippy::unnecessary_box_returns)] // `Failure` is the boxed problem every command of the door returns
@@ -27,14 +28,14 @@ pub(crate) fn refused(why: &PlaceRefusal) -> Failure {
     boxed(kind, format!("{}: {why}", why.code()), status)
 }
 
-/// `place.set`: the card `record` of the board `board` gets the place the placement kind of the board takes (for `free`: `x`, `y`,
+/// `board.place.set`: the card `record` of the board `board` gets the place the placement kind of the board takes (for `free`: `x`, `y`,
 /// `width`, `height`, and `front` = `true` to bring it in front). A column board is refused: its cards move with `card.move`.
 pub(crate) struct SetPlace;
 
 #[async_trait(?Send)]
 impl BoardCommand for SetPlace {
     fn id(&self) -> &'static str {
-        "place.set"
+        PLACE_SET
     }
 
     fn offered_at(&self) -> &'static str {

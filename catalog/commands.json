@@ -397,7 +397,7 @@
       "access": "write",
       "activity": "Move",
       "call": "Boards.moveCard",
-      "capability": "place.set",
+      "capability": "board.place.set",
       "help": {
         "text": {
           "en": "Put a card at a place on a board with free placement: x and y (the upper left corner), width and height (above zero), all exact decimal numbers; front = true brings the card in front of the others. Only that card is written. A board with columns refuses it: its cards move with card.move."
@@ -467,10 +467,10 @@
       "access": "write",
       "activity": "Add",
       "call": "Boards.editColumns",
-      "capability": "connector.add",
+      "capability": "board.connector.add",
       "help": {
         "text": {
-          "en": "Add a connector (an arrow) from one card to another card of the board (record: its id or its name), with a label and a style name. A connector stays when a card goes; only connector.remove deletes it."
+          "en": "Add a connector (an arrow) from one card to another card of the board (record: its id or its name), with a label and a style name. A connector stays when a card goes; only board.connector.remove deletes it."
         },
         "topic": "board-connector-add"
       },
@@ -528,7 +528,7 @@
       "access": "write",
       "activity": "Update",
       "call": "Boards.editColumns",
-      "capability": "connector.edit",
+      "capability": "board.connector.edit",
       "help": {
         "text": {
           "en": "Change a connector of the board: what is given of from, to, label and style changes, the rest stays."
@@ -589,7 +589,7 @@
       "access": "write",
       "activity": "Remove",
       "call": "Boards.editColumns",
-      "capability": "connector.remove",
+      "capability": "board.connector.remove",
       "help": {
         "text": {
           "en": "Remove a connector from the board. This is the only way a connector is deleted: a connector whose card is gone stays and is marked as dangling."

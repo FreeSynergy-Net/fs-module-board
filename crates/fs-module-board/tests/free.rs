@@ -165,7 +165,7 @@ fn a_free_board_has_no_lanes_and_no_columns_and_a_column_board_has_no_free_place
     // a free board with a column is a wrong board
     free.columns.push(Column::new("todo", "To do", &[]));
     assert!(free.problem().is_some());
-    // the value of the other kind is the wrong kind, and a column board does not take place.set arguments
+    // the value of the other kind is the wrong kind, and a column board does not take board.place.set arguments
     let board = Board::new("c", vec![Column::new("todo", "To do", &[])]);
     let given = Given::new();
     let why = board.placement().value_from(&given).unwrap_err();
