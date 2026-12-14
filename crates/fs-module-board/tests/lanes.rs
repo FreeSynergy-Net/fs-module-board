@@ -152,6 +152,51 @@ fn remove_of_a_manual_lane_with_cards_needs_a_target_and_loses_nothing() {
 }
 
 #[test]
+fn remove_refuses_every_wrong_target_and_loses_nothing() {
+    let mut board = board_with(&["a", "b"]);
+    board.lanes.insert("state".into(), vec!["completed".into()]);
+    board.assign_to_lane(&id("a"), "card1").unwrap();
+    board.assign_to_lane(&id("b"), "card2").unwrap();
+    let before = board.clone();
+    // the target is the removed lane itself
+    assert_eq!(
+        board.remove_lane(&id("a"), Some(&id("a"))),
+        Err(LaneRefusal::SameLane(id("a")))
+    );
+    // the target is a by-field lane: it is a projection and cannot take cards
+    assert_eq!(
+        board.remove_lane(&id("a"), Some(&id("state:completed"))),
+        Err(LaneRefusal::Projection(id("state:completed")))
+    );
+    // a projection cannot be removed either, with or without a target
+    for target in [None, Some(id("b"))] {
+        assert_eq!(
+            board.remove_lane(&id("state:completed"), target.as_ref()),
+            Err(LaneRefusal::Projection(id("state:completed")))
+        );
+    }
+    assert_eq!(board, before, "every refusal left the board as it was");
+}
+
+#[test]
+fn remove_into_a_lane_that_holds_cards_keeps_both_sets_once() {
+    let mut board = board_with(&["a", "b", "c"]);
+    for (lane, card) in [("a", "card1"), ("a", "card2"), ("b", "card3")] {
+        board.assign_to_lane(&id(lane), card).unwrap();
+    }
+    board.remove_lane(&id("a"), Some(&id("b"))).unwrap();
+    assert_eq!(refs(&board), ["b", "c"]);
+    let lanes = board.lanes_of(ObjectId::new());
+    let mut held = lanes[0].membership.items();
+    held.sort();
+    assert_eq!(held, ["card1", "card2", "card3"], "all there, none twice");
+    assert!(
+        lanes[1].membership.items().is_empty(),
+        "the third lane is untouched"
+    );
+}
+
+#[test]
 fn a_card_is_in_one_manual_lane() {
     let mut board = board_with(&["a", "b"]);
     board.assign_to_lane(&id("a"), "card1").unwrap();
