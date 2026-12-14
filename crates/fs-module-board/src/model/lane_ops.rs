@@ -81,6 +81,7 @@ impl Board {
         name: LaneName,
         at: Option<&Neighbour>,
     ) -> Result<(), LaneRefusal> {
+        self.placement().lanes()?;
         if self.lane_exists(&id) {
             return Err(LaneRefusal::Taken(id));
         }
@@ -98,6 +99,7 @@ impl Board {
     /// # Errors
     /// No stored lane has this identity.
     pub fn rename_lane(&mut self, id: &LaneRef, name: LaneName) -> Result<(), LaneRefusal> {
+        self.placement().lanes()?;
         let at = self.stored_at(id)?;
         self.lane_objects[at].name = name;
         Ok(())
@@ -108,6 +110,7 @@ impl Board {
     /// # Errors
     /// No stored lane has this identity, or the neighbour is none or the lane itself.
     pub fn move_lane(&mut self, id: &LaneRef, to: &Neighbour) -> Result<(), LaneRefusal> {
+        self.placement().lanes()?;
         let from = self.stored_at(id)?;
         let lane = self.lane_objects.remove(from);
         match self.place_next_to(to, id) {
@@ -146,6 +149,7 @@ impl Board {
         id: &LaneRef,
         target: Option<&LaneRef>,
     ) -> Result<(), LaneRefusal> {
+        self.placement().lanes()?;
         let at = self.stored_at(id)?;
         let target_at = match target {
             None => None,
@@ -185,6 +189,7 @@ impl Board {
     /// # Errors
     /// No stored lane has this identity, or the lane cannot hold cards by itself.
     pub fn assign_to_lane(&mut self, id: &LaneRef, card: &str) -> Result<(), LaneRefusal> {
+        self.placement().lanes()?;
         let at = self.stored_at(id)?;
         let mut into = self.lane_objects[at].membership_of()?;
         if !into.take_in(&[card.to_owned()]) {

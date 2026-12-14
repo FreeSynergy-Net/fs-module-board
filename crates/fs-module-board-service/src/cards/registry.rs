@@ -114,11 +114,12 @@ impl Cards {
         let mut seen = Seen::default();
         if !who.in_person() {
             seen.cards = board
-                .place
-                .keys()
+                .placement()
+                .placed(board)
+                .into_iter()
                 .map(|id| Card {
                     kind: kind.to_owned(),
-                    id: id.clone(),
+                    id,
                     value: String::new(),
                 })
                 .collect();
@@ -140,8 +141,8 @@ impl Cards {
         };
         for card in known {
             let id = card.object.id().to_owned();
-            let on_it =
-                picked.as_ref().is_none_or(|p| p.contains(&id)) || board.place.contains_key(&id);
+            let on_it = picked.as_ref().is_none_or(|p| p.contains(&id))
+                || board.placement().is_placed(board, &id);
             if card.object.kind() != kind || !on_it {
                 continue;
             }
@@ -229,6 +230,7 @@ mod tests {
                 filter: None,
                 by: "progress".into(),
             }],
+            placement: "column-rank".into(),
             columns: Vec::new(),
             place: BTreeMap::from([("a".to_owned(), place)]),
             lanes: BTreeMap::new(),

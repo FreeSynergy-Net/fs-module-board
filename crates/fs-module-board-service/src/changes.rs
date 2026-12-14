@@ -31,7 +31,7 @@ fn record_of(a: &Activity) -> String {
     if let (Some(before), Some(after)) = (board(set.before), board(set.after))
         && let Some(card) = after.moved_since(&before)
     {
-        return card.clone();
+        return card;
     }
     a.object.to_string()
 }

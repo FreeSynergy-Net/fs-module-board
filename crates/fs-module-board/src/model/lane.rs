@@ -113,4 +113,7 @@ pub enum LaneRefusal {
     /// A lane of a kind this version does not know.
     #[error("the lane kind {0:?} is not known")]
     UnknownKind(String),
+    /// The placement kind of the board has no lanes.
+    #[error("{}: {}", .0.code(), .0)]
+    Placement(#[from] super::PlaceRefusal),
 }

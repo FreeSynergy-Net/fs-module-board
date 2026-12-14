@@ -9,7 +9,7 @@ use fs_objects::{Envelope, ObjectId, Order, Outcome, Query, Recorded, StoredObje
 use super::handle::BoardRepo;
 use crate::error::{Error, Result};
 use crate::interface::{BoardEntry, Boards};
-use crate::model::{Board, Card, Column, Layout, Source};
+use crate::model::{Board, COLUMN_RANK, Card, Column, Layout, PlaceRefusal, Source};
 use crate::revision::Revision;
 
 /// AS2 type of a stored board: a `Collection` of references; our terms (`sources`, `columns`, `place`) are in the content,
@@ -50,6 +50,13 @@ impl BoardRepo {
     /// The stored object `object` with the content of `board` (checked), ready to be written.
     fn board_put(mut object: StoredObject, board: &Board) -> Result<StoredObject> {
         checked(board)?;
+        // the placement kind of a board is fixed: a conversion is a command of its own (later), never a side effect of a write
+        let was = object.content.get("placement").and_then(|k| k.as_str());
+        let was = was.unwrap_or(COLUMN_RANK);
+        if was != board.placement {
+            let why = PlaceRefusal::KindFixed(was.to_owned(), board.placement.clone());
+            return Err(Error::Rejected(format!("{}: {why}", why.code())));
+        }
         object.envelope.name.clone_from(&board.name);
         object.content = serde_json::to_value(board)?;
         Ok(object)

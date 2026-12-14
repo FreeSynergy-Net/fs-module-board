@@ -9,7 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use super::{Place, Source, StoredLane};
+use super::placement::{COLUMN_RANK, placement_named};
+use super::{ColumnRank, Place, Placement, Source, StoredLane};
 
 /// One column of a board.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +47,10 @@ pub struct Board {
     /// Which objects are on it. Cards that have a place in `place` are on it too.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<Source>,
+    /// The placement kind: where the cards stand (`column-rank`, see [`Placement`]). Appended field: a board without it is read as
+    /// `column-rank`. Never changed after the board was made (a conversion is a command of its own, later).
+    #[serde(default = "column_rank", skip_serializing_if = "is_column_rank")]
+    pub placement: String,
     /// The columns, left to right.
     pub columns: Vec<Column>,
     /// The cards that were placed by hand: the card id to its column and rank key. The order in a column is the sort by key
@@ -60,6 +65,14 @@ pub struct Board {
     /// lanes stored the old way (`lanes`) stay lanes of the kind `by-field`.
     #[serde(default, rename = "laneObjects", skip_serializing_if = "Vec::is_empty")]
     pub lane_objects: Vec<StoredLane>,
+}
+
+fn column_rank() -> String {
+    COLUMN_RANK.to_owned()
+}
+
+fn is_column_rank(kind: &String) -> bool {
+    kind == COLUMN_RANK
 }
 
 /// A card as the layout needs it.
@@ -97,6 +110,7 @@ impl Board {
         Self {
             name: name.into(),
             sources: Vec::new(),
+            placement: column_rank(),
             columns,
             place: BTreeMap::new(),
             lanes: BTreeMap::new(),
@@ -104,37 +118,23 @@ impl Board {
         }
     }
 
-    /// What is wrong with the board, if anything: no column, a column id twice or empty, a limit of 0, a place in a
-    /// column that does not exist, a card in two columns or twice in one, a lane twice or of an unknown kind.
+    /// What is wrong with the board, if anything: an unknown placement kind, what its kind finds wrong (for `column-rank`: no
+    /// column, a column id twice or empty, a limit of 0, a place in a column that does not exist), a lane twice or of an unknown kind.
     pub fn problem(&self) -> Option<String> {
         if self.name.trim().is_empty() {
             return Some("a board needs a name".into());
         }
-        if self.columns.is_empty() {
-            return Some("a board needs at least one column".into());
-        }
-        let mut ids = BTreeSet::new();
-        for c in &self.columns {
-            if c.id.trim().is_empty() || !ids.insert(c.id.as_str()) {
-                return Some(format!("column id {:?} is empty or used twice", c.id));
-            }
-            if c.wip_limit == Some(0) {
-                return Some(format!(
-                    "column {:?}: a limit of 0 means no card at all; leave it out for no limit",
-                    c.id
-                ));
-            }
+        let Some(placement) = placement_named(&self.placement) else {
+            return Some(format!(
+                "the placement kind {:?} is not known",
+                self.placement
+            ));
+        };
+        if let Some(problem) = placement.problem(self) {
+            return Some(problem);
         }
         if let Some(problem) = self.lane_problem() {
             return Some(problem);
-        }
-        for place in self.place.values() {
-            let column = &place.column;
-            if !ids.contains(column.as_str()) {
-                return Some(format!(
-                    "cards are placed in the column {column:?}, which does not exist"
-                ));
-            }
         }
         None
     }
@@ -151,7 +151,13 @@ impl Board {
     /// Take a column away; its placed cards stand where their value says again.
     pub fn remove_column(&mut self, column: &str) {
         self.columns.retain(|c| c.id != column);
-        self.place.retain(|_, p| p.column != column);
+        self.placement().remove_column(self, column);
+    }
+
+    /// The placement kind of the board. A kind this version does not know reads as `column-rank` (the board is refused at its next
+    /// write, `Board::problem`).
+    pub fn placement(&self) -> &'static dyn Placement {
+        placement_named(&self.placement).unwrap_or(&ColumnRank)
     }
 
     /// The layout for these cards (those that are on the board; the caller picked them by source or place).
