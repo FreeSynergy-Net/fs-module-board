@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use super::{Place, Source};
+use super::{Place, Source, StoredLane};
 
 /// One column of a board.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +56,10 @@ pub struct Board {
     /// board without it is read with no lanes (no migration).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub lanes: BTreeMap<String, Vec<String>>,
+    /// The lanes as objects (`Board::lanes_of`), in the order shown. Appended field: a board without it is read with none, and the
+    /// lanes stored the old way (`lanes`) stay lanes of the kind `by-field`.
+    #[serde(default, rename = "laneObjects", skip_serializing_if = "Vec::is_empty")]
+    pub lane_objects: Vec<StoredLane>,
 }
 
 /// A card as the layout needs it.
@@ -96,11 +100,12 @@ impl Board {
             columns,
             place: BTreeMap::new(),
             lanes: BTreeMap::new(),
+            lane_objects: Vec::new(),
         }
     }
 
     /// What is wrong with the board, if anything: no column, a column id twice or empty, a limit of 0, a place in a
-    /// column that does not exist, a card in two columns or twice in one.
+    /// column that does not exist, a card in two columns or twice in one, a lane twice or of an unknown kind.
     pub fn problem(&self) -> Option<String> {
         if self.name.trim().is_empty() {
             return Some("a board needs a name".into());
@@ -119,6 +124,9 @@ impl Board {
                     c.id
                 ));
             }
+        }
+        if let Some(problem) = self.lane_problem() {
+            return Some(problem);
         }
         for place in self.place.values() {
             let column = &place.column;

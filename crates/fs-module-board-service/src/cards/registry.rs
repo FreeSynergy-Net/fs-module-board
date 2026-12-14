@@ -232,6 +232,7 @@ mod tests {
             columns: Vec::new(),
             place: BTreeMap::from([("a".to_owned(), place)]),
             lanes: BTreeMap::new(),
+            lane_objects: Vec::new(),
         };
         let cards = Cards::new(vec![Box::new(Open)]);
         let asked = Disclosure::only(["title"]);
