@@ -9,7 +9,7 @@ use std::any::Any;
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
-use super::{Board, ColumnRank};
+use super::{Board, ColumnRank, Free};
 
 /// The name of the kind of today's hand order: a column and a rank key per card.
 pub const COLUMN_RANK: &str = "column-rank";
@@ -87,6 +87,9 @@ pub enum PlaceRefusal {
     /// The kind has no columns.
     #[error("this board is of the placement kind {0:?}: it has no columns")]
     NoColumns(String),
+    /// The card has no place on the board.
+    #[error("the card {0:?} has no place on this board")]
+    NotPlaced(String),
     /// An argument is missing.
     #[error("the argument {0:?} is missing")]
     Missing(&'static str),
@@ -113,6 +116,7 @@ impl PlaceRefusal {
             Self::WrongKind { .. } => "wrong-kind-for-this-board",
             Self::NoLanes(_) => "no-lanes",
             Self::NoColumns(_) => "no-columns",
+            Self::NotPlaced(_) => "card-not-placed",
             Self::Missing(_) => "argument-missing",
             Self::NotANumber(_) => "not-a-number",
             Self::NotAKey(_) => "not-a-key",
@@ -123,7 +127,7 @@ impl PlaceRefusal {
 }
 
 /// The ONE table of the kinds.
-const KINDS: [&dyn Placement; 1] = [&ColumnRank];
+const KINDS: [&dyn Placement; 2] = [&ColumnRank, &Free];
 
 /// The kind with this name.
 pub fn placement_named(name: &str) -> Option<&'static dyn Placement> {

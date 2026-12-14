@@ -231,6 +231,8 @@ mod tests {
                 by: "progress".into(),
             }],
             placement: "column-rank".into(),
+            free: BTreeMap::new(),
+            connectors: BTreeMap::new(),
             columns: Vec::new(),
             place: BTreeMap::from([("a".to_owned(), place)]),
             lanes: BTreeMap::new(),

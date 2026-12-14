@@ -52,6 +52,15 @@ group = "board.group.board"
 hint = "board.hint.keyword"
 order = 4
 
+[[commands.params]]
+path = "placement"
+type = "text"
+required = false
+label = "board.param.placement"
+group = "board.group.board"
+hint = "board.hint.placement"
+order = 5
+
 [[commands]]
 capability = "board.rename"
 object = "Board"
@@ -313,3 +322,192 @@ label = "board.param.target-lane"
 group = "board.group.board"
 hint = "board.hint.target-lane"
 order = 2
+
+[[commands]]
+capability = "place.set"
+object = "Board"
+activity = "Move"
+call = "Boards.moveCard"
+label = "board.cmd.place-set"
+access = "write"
+help = { topic = "board-place-set", text = { en = "Put a card at a place on a board with free placement: x and y (the upper left corner), width and height (above zero), all exact decimal numbers; front = true brings the card in front of the others. Only that card is written. A board with columns refuses it: its cards move with card.move." } }
+
+[[commands.params]]
+path = "board"
+type = "text"
+required = true
+label = "board.param.board"
+group = "board.group.place"
+hint = "board.hint.board"
+order = 1
+
+[[commands.params]]
+path = "x"
+type = "text"
+required = true
+label = "board.param.x"
+group = "board.group.place"
+hint = "board.hint.x"
+order = 2
+
+[[commands.params]]
+path = "y"
+type = "text"
+required = true
+label = "board.param.y"
+group = "board.group.place"
+hint = "board.hint.y"
+order = 3
+
+[[commands.params]]
+path = "width"
+type = "text"
+required = true
+label = "board.param.width"
+group = "board.group.place"
+hint = "board.hint.width"
+order = 4
+
+[[commands.params]]
+path = "height"
+type = "text"
+required = true
+label = "board.param.height"
+group = "board.group.place"
+hint = "board.hint.height"
+order = 5
+
+[[commands.params]]
+path = "front"
+type = "text"
+required = false
+label = "board.param.front"
+group = "board.group.place"
+hint = "board.hint.front"
+order = 6
+
+[[commands]]
+capability = "connector.add"
+object = "Board"
+activity = "Add"
+call = "Boards.editColumns"
+label = "board.cmd.connector-add"
+access = "write"
+help = { topic = "board-connector-add", text = { en = "Add a connector (an arrow) from one card to another card of the board (record: its id or its name), with a label and a style name. A connector stays when a card goes; only connector.remove deletes it." } }
+
+[[commands.params]]
+path = "id"
+type = "text"
+required = true
+label = "board.param.connector-id"
+group = "board.group.board"
+hint = "board.hint.connector-id"
+order = 1
+
+[[commands.params]]
+path = "from"
+type = "text"
+required = true
+label = "board.param.from"
+group = "board.group.board"
+hint = "board.hint.from"
+order = 2
+
+[[commands.params]]
+path = "to"
+type = "text"
+required = true
+label = "board.param.to"
+group = "board.group.board"
+hint = "board.hint.to"
+order = 3
+
+[[commands.params]]
+path = "label"
+type = "text"
+required = false
+label = "board.param.label"
+group = "board.group.board"
+hint = "board.hint.label"
+order = 4
+
+[[commands.params]]
+path = "style"
+type = "text"
+required = false
+label = "board.param.style"
+group = "board.group.board"
+hint = "board.hint.style"
+order = 5
+
+[[commands]]
+capability = "connector.edit"
+object = "Board"
+activity = "Update"
+call = "Boards.editColumns"
+label = "board.cmd.connector-edit"
+access = "write"
+help = { topic = "board-connector-edit", text = { en = "Change a connector of the board: what is given of from, to, label and style changes, the rest stays." } }
+
+[[commands.params]]
+path = "connector"
+type = "text"
+required = true
+label = "board.param.connector"
+group = "board.group.board"
+hint = "board.hint.connector"
+order = 1
+
+[[commands.params]]
+path = "from"
+type = "text"
+required = false
+label = "board.param.from"
+group = "board.group.board"
+hint = "board.hint.from"
+order = 2
+
+[[commands.params]]
+path = "to"
+type = "text"
+required = false
+label = "board.param.to"
+group = "board.group.board"
+hint = "board.hint.to"
+order = 3
+
+[[commands.params]]
+path = "label"
+type = "text"
+required = false
+label = "board.param.label"
+group = "board.group.board"
+hint = "board.hint.label"
+order = 4
+
+[[commands.params]]
+path = "style"
+type = "text"
+required = false
+label = "board.param.style"
+group = "board.group.board"
+hint = "board.hint.style"
+order = 5
+
+[[commands]]
+capability = "connector.remove"
+object = "Board"
+activity = "Remove"
+call = "Boards.editColumns"
+label = "board.cmd.connector-remove"
+access = "write"
+help = { topic = "board-connector-remove", text = { en = "Remove a connector from the board. This is the only way a connector is deleted: a connector whose card is gone stays and is marked as dangling." } }
+
+[[commands.params]]
+path = "connector"
+type = "text"
+required = true
+label = "board.param.connector"
+group = "board.group.board"
+hint = "board.hint.connector"
+order = 1

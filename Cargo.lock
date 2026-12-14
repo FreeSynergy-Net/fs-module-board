@@ -787,6 +787,7 @@ dependencies = [
  "async-trait",
  "fs-lib-rank",
  "fs-objects",
+ "fs-types",
  "serde",
  "serde_json",
  "thiserror",

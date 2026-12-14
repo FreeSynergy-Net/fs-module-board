@@ -52,11 +52,13 @@ const OWNER_BOT: Profile = Profile { may: &[Act::See] };
 const STRANGER: Profile = Profile { may: &[] };
 
 /// What a command needs. The ONE place: a key that is not listed here changes a board.
+#[allow(clippy::match_same_arms)] // the connector keys are listed on purpose: the default is not their right
 fn act_of(command: &str) -> Act {
     match command {
         fs_rpc::READ_COMMAND | fs_rpc::WATCH_COMMAND => Act::See,
-        "card.move" => Act::Move,
+        "card.move" | "place.set" => Act::Move,
         "column.remove" | "lane.remove" => Act::Remove,
+        "connector.add" | "connector.edit" | "connector.remove" => Act::Edit,
         _ => Act::Edit,
     }
 }

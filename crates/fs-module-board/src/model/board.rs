@@ -9,8 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use super::free::FREE;
 use super::placement::{COLUMN_RANK, placement_named};
-use super::{ColumnRank, Place, Placement, Source, StoredLane};
+use super::{ColumnRank, Connector, ConnectorId, FreePlace, Place, Placement, Source, StoredLane};
 
 /// One column of a board.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,6 +58,14 @@ pub struct Board {
     /// (`Board::order`), never a stored list. An old board with a list `order` is read without it (no migration).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub place: BTreeMap<String, Place>,
+    /// The places of the cards of the kind `free`: the card id to its [`FreePlace`] (x, y, width, height, z; one card = one field).
+    /// Appended field: a board without it is read with none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub free: BTreeMap<String, FreePlace>,
+    /// The connectors (arrows between cards): the id to the connector, one field each, whatever the placement kind is. Appended field:
+    /// a board without it is read with none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub connectors: BTreeMap<ConnectorId, Connector>,
     /// The swim lanes: the axis (`state`, `assignee` ...) to the ids of its lanes, in the order shown. Appended field: a
     /// board without it is read with no lanes (no migration).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -113,9 +122,18 @@ impl Board {
             placement: column_rank(),
             columns,
             place: BTreeMap::new(),
+            free: BTreeMap::new(),
+            connectors: BTreeMap::new(),
             lanes: BTreeMap::new(),
             lane_objects: Vec::new(),
         }
+    }
+
+    /// A board of the placement kind `free`: its cards stand at places on a canvas, it has no columns.
+    pub fn free(name: &str) -> Self {
+        let mut board = Self::new(name, Vec::new());
+        FREE.clone_into(&mut board.placement);
+        board
     }
 
     /// What is wrong with the board, if anything: an unknown placement kind, what its kind finds wrong (for `column-rank`: no

@@ -50,6 +50,15 @@
           "path": "keyword",
           "required": false,
           "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.placement",
+          "label": "board.param.placement",
+          "order": 5,
+          "path": "placement",
+          "required": false,
+          "type": "text"
         }
       ]
     },
@@ -380,6 +389,223 @@
           "order": 2,
           "path": "target",
           "required": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Move",
+      "call": "Boards.moveCard",
+      "capability": "place.set",
+      "help": {
+        "text": {
+          "en": "Put a card at a place on a board with free placement: x and y (the upper left corner), width and height (above zero), all exact decimal numbers; front = true brings the card in front of the others. Only that card is written. A board with columns refuses it: its cards move with card.move."
+        },
+        "topic": "board-place-set"
+      },
+      "label": "board.cmd.place-set",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.board",
+          "label": "board.param.board",
+          "order": 1,
+          "path": "board",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.x",
+          "label": "board.param.x",
+          "order": 2,
+          "path": "x",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.y",
+          "label": "board.param.y",
+          "order": 3,
+          "path": "y",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.width",
+          "label": "board.param.width",
+          "order": 4,
+          "path": "width",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.height",
+          "label": "board.param.height",
+          "order": 5,
+          "path": "height",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.place",
+          "hint": "board.hint.front",
+          "label": "board.param.front",
+          "order": 6,
+          "path": "front",
+          "required": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Add",
+      "call": "Boards.editColumns",
+      "capability": "connector.add",
+      "help": {
+        "text": {
+          "en": "Add a connector (an arrow) from one card to another card of the board (record: its id or its name), with a label and a style name. A connector stays when a card goes; only connector.remove deletes it."
+        },
+        "topic": "board-connector-add"
+      },
+      "label": "board.cmd.connector-add",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.connector-id",
+          "label": "board.param.connector-id",
+          "order": 1,
+          "path": "id",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.from",
+          "label": "board.param.from",
+          "order": 2,
+          "path": "from",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.to",
+          "label": "board.param.to",
+          "order": 3,
+          "path": "to",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.label",
+          "label": "board.param.label",
+          "order": 4,
+          "path": "label",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.style",
+          "label": "board.param.style",
+          "order": 5,
+          "path": "style",
+          "required": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "call": "Boards.editColumns",
+      "capability": "connector.edit",
+      "help": {
+        "text": {
+          "en": "Change a connector of the board: what is given of from, to, label and style changes, the rest stays."
+        },
+        "topic": "board-connector-edit"
+      },
+      "label": "board.cmd.connector-edit",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.connector",
+          "label": "board.param.connector",
+          "order": 1,
+          "path": "connector",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.from",
+          "label": "board.param.from",
+          "order": 2,
+          "path": "from",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.to",
+          "label": "board.param.to",
+          "order": 3,
+          "path": "to",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.label",
+          "label": "board.param.label",
+          "order": 4,
+          "path": "label",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.style",
+          "label": "board.param.style",
+          "order": 5,
+          "path": "style",
+          "required": false,
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "access": "write",
+      "activity": "Remove",
+      "call": "Boards.editColumns",
+      "capability": "connector.remove",
+      "help": {
+        "text": {
+          "en": "Remove a connector from the board. This is the only way a connector is deleted: a connector whose card is gone stays and is marked as dangling."
+        },
+        "topic": "board-connector-remove"
+      },
+      "label": "board.cmd.connector-remove",
+      "object": "Board",
+      "params": [
+        {
+          "group": "board.group.board",
+          "hint": "board.hint.connector",
+          "label": "board.param.connector",
+          "order": 1,
+          "path": "connector",
+          "required": true,
           "type": "text"
         }
       ]
