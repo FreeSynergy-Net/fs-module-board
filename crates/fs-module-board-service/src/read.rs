@@ -140,7 +140,12 @@ impl ModuleRead for BoardCore {
             return Ok(String::new());
         }
         // `boards` is the scope of the board list, not one board
-        if scope == crate::pages::BOARDS || scope.starts_with(crate::lanes::LANES) {
+        let own_scope = [
+            crate::lanes::LANES,
+            crate::placement_rows::CONNECTORS,
+            crate::placement_rows::PLACES,
+        ];
+        if scope == crate::pages::BOARDS || own_scope.iter().any(|p| scope.starts_with(p)) {
             return Ok(String::new());
         }
         let repo = self.handle(cx, None, &[])?;

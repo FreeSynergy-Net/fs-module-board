@@ -12,6 +12,7 @@ use crate::core_conv::problem_of;
 use crate::errors::{UNKNOWN_FORM, UNKNOWN_SCOPE, problem, rpc_error};
 use crate::forms::{CARD_FIELDS, limit_of, serves_cards, serves_rows, unknown_form_why};
 use crate::lanes::{LANES, lane_rows};
+use crate::placement_rows::{CONNECTORS, PLACES, connector_rows, place_rows};
 use crate::rules::{Act, BoardRules};
 
 /// The scope that selects the board list of `rows@1.0.0`.
@@ -115,6 +116,18 @@ pub(crate) async fn page_data(
         )
     } else if let Some(lanes) = scope.strip_prefix(LANES).filter(|_| serves_rows(form)) {
         (lane_rows(repo, asker, lanes).await?, Vec::new(), Vec::new())
+    } else if let Some(board) = scope.strip_prefix(CONNECTORS).filter(|_| serves_rows(form)) {
+        (
+            connector_rows(repo, asker, board).await?,
+            Vec::new(),
+            Vec::new(),
+        )
+    } else if let Some(board) = scope.strip_prefix(PLACES).filter(|_| serves_rows(form)) {
+        (
+            place_rows(repo, asker, board).await?,
+            Vec::new(),
+            Vec::new(),
+        )
     } else if serves_rows(form) {
         if !scope.is_empty() && scope != BOARDS {
             let why = format!("the rows of this module have the scope {BOARDS:?}");

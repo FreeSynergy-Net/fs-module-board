@@ -10,7 +10,7 @@ use fs_interfaces::module::{Ask, Context, HiddenReason, RightsRules, Verdict};
 use fs_types::PersonRef;
 
 /// The fields of a record that are the board's own data. Every other field belongs to a card and its owner module.
-pub(crate) const BOARD_FIELDS: [&str; 8] = [
+pub(crate) const BOARD_FIELDS: [&str; 19] = [
     "board",
     "column",
     "column-label",
@@ -19,6 +19,17 @@ pub(crate) const BOARD_FIELDS: [&str; 8] = [
     "index",
     "label",
     "order",
+    "from",
+    "from-end",
+    "to",
+    "to-end",
+    "style",
+    "dangling",
+    "x",
+    "y",
+    "width",
+    "height",
+    "z",
 ];
 
 /// What can be done with a board.

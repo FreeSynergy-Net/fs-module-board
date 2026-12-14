@@ -33,6 +33,7 @@ mod feed;
 mod forms;
 mod lanes;
 mod pages;
+mod placement_rows;
 mod read;
 mod root;
 mod rules;

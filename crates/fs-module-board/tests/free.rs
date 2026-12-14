@@ -212,12 +212,12 @@ fn a_connector_to_a_removed_card_dangles_and_stays() {
     let mut board = Board::free("wb");
     board.add_connector(id("c1"), conn("a", "b")).unwrap();
     let on = ids(&["a", "b"]);
-    let view = board.connectors_seen(&on, &on);
+    let view = board.connectors_seen(&on, &on, &on);
     assert_eq!(view.len(), 1);
     assert!(!view[0].dangling());
     // the card b leaves the board: nothing is deleted, the connector reads as dangling
     let on = ids(&["a"]);
-    let view = board.connectors_seen(&on, &on);
+    let view = board.connectors_seen(&on, &on, &ids(&["a", "b"]));
     assert_eq!(view.len(), 1);
     assert_eq!(view[0].to, End::Gone("b".into()));
     assert!(view[0].dangling());
@@ -238,12 +238,33 @@ fn an_end_the_asker_cannot_see_is_read_as_hidden_without_its_id() {
     let mut board = Board::free("wb");
     board.add_connector(id("c1"), conn("a", "secret")).unwrap();
     let on_board = ids(&["a", "secret"]);
-    let view = board.connectors_seen(&on_board, &ids(&["a"]));
+    let view = board.connectors_seen(&on_board, &ids(&["a"]), &ids(&[]));
     assert_eq!(view[0].from, End::Card("a".into()));
     assert_eq!(view[0].to, End::Hidden);
     assert_eq!(view[0].to.id(), None);
     assert!(!view[0].dangling());
     assert!(!format!("{:?}", view[0].to).contains("secret"));
+}
+
+#[test]
+fn a_gone_end_tells_its_id_only_to_an_asker_who_knew_the_card() {
+    let mut board = Board::free("wb");
+    board.add_connector(id("c1"), conn("a", "removed")).unwrap();
+    let on = ids(&["a"]);
+    // the asker saw the card before: the id is its own
+    let view = board.connectors_seen(&on, &on, &ids(&["a", "removed"]));
+    assert_eq!(view[0].to, End::Gone("removed".into()));
+    assert_eq!(view[0].to.id(), Some("removed"));
+    // the asker never saw it (it was hidden to them while on the board): the end dangles without its id
+    let view = board.connectors_seen(&on, &on, &ids(&["a"]));
+    assert_eq!(view[0].to, End::Vanished);
+    assert_eq!(view[0].to.id(), None);
+    assert!(view[0].dangling());
+    assert!(!format!("{:?}", view[0]).contains("removed"));
+    // a bot or an asker with an unplaced card in the list of none: no proof, so no id (same rule)
+    let view = board.connectors_seen(&ids(&[]), &ids(&[]), &ids(&[]));
+    assert_eq!(view[0].from, End::Vanished);
+    assert_eq!(view[0].to, End::Vanished);
 }
 
 #[test]

@@ -73,20 +73,25 @@ impl Board {
     }
 
     /// The connectors as an asker reads them. `on_board` are the cards that are on the board for anybody, `seen` those the asker may
-    /// see. An end the asker may not see is [`End::Hidden`] (no id); an end that is on no list is [`End::Gone`]: the connector
-    /// dangles (derived here, never stored, nothing is deleted).
+    /// see now, `known` those the asker was shown before (so it may know the id of one that has left). An end the asker may not see
+    /// is [`End::Hidden`] (no id); an end that is on no list dangles: [`End::Gone`] with its id only if the asker `known` it, else
+    /// [`End::Vanished`] without any id (a card the asker never saw must not tell its id by leaving). Derived here, never stored,
+    /// nothing is deleted.
     pub fn connectors_seen(
         &self,
         on_board: &BTreeSet<String>,
         seen: &BTreeSet<String>,
+        known: &BTreeSet<String>,
     ) -> Vec<ConnectorView> {
         let end = |card: &String| {
             if seen.contains(card) {
                 End::Card(card.clone())
             } else if on_board.contains(card) {
                 End::Hidden
-            } else {
+            } else if known.contains(card) {
                 End::Gone(card.clone())
+            } else {
+                End::Vanished
             }
         };
         self.connectors

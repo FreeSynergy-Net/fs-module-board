@@ -187,8 +187,11 @@ pub enum End {
     Card(String),
     /// A card on the board that the asker may not see: no id is given.
     Hidden,
-    /// A card that is no longer on the board: the connector dangles.
+    /// A card that is no longer on the board, and the asker knew it (it saw the card before): the connector dangles.
     Gone(String),
+    /// A card that is no longer on the board (or that the asker has no way to place), and the asker has no proof it ever saw
+    /// it: the connector dangles, and no id is given, because the id of a card the asker never saw is not the asker's to know.
+    Vanished,
 }
 
 impl End {
@@ -196,13 +199,13 @@ impl End {
     pub fn id(&self) -> Option<&str> {
         match self {
             Self::Card(id) | Self::Gone(id) => Some(id),
-            Self::Hidden => None,
+            Self::Hidden | Self::Vanished => None,
         }
     }
 
     /// Whether the card is no longer on the board.
     pub fn is_gone(&self) -> bool {
-        matches!(self, Self::Gone(_))
+        matches!(self, Self::Gone(_) | Self::Vanished)
     }
 }
 
