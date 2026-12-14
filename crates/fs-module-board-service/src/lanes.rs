@@ -3,7 +3,7 @@
 //!
 //! Pattern: Strategy in a table — one object per axis; a new axis is a new object and one line of [`AXES`]. The axes: `column` (the
 //! columns of ONE board), `state` (the words of the kind, then the others the cards carry), `assignee` (the persons in charge of the
-//! cards) and `lane` (the boards). Except for `column`, the lanes stored at the board (`Board::lanes`) come first: that is how an
+//! cards), `lane` (the boards) and `manual` (the lane objects of ONE board, `lane.add`). Except for `column`, the lanes stored at the board (`Board::lanes`) come first: that is how an
 //! empty lane exists. Boards and card values are those THIS asker gets.
 
 use std::collections::BTreeSet;
@@ -127,8 +127,29 @@ impl LaneAxis for PerBoard {
     }
 }
 
+/// The lanes of ONE board that are objects of their own (`lane.add`), in the order shown, named by their name.
+struct Manual;
+
+impl LaneAxis for Manual {
+    fn name(&self) -> &'static str {
+        "manual"
+    }
+
+    fn lanes(&self, ground: &Ground<'_>) -> Result<Vec<Lane>, Failure> {
+        let board = ground.boards.first().filter(|_| ground.one);
+        let Some(entry) = board else {
+            let why = "lanes:manual needs a board: lanes:manual:<board>";
+            return Err(boxed(UNKNOWN_SCOPE, why, 404));
+        };
+        let stored = entry.board.lane_objects.iter();
+        Ok(stored
+            .map(|l| (l.id.to_string(), l.name.as_str().to_owned()))
+            .collect())
+    }
+}
+
 /// The ONE table of the axes.
-const AXES: [&dyn LaneAxis; 4] = [&States, &Assignees, &PerBoard, &Columns];
+const AXES: [&dyn LaneAxis; 5] = [&States, &Assignees, &PerBoard, &Columns, &Manual];
 
 /// The axis and the board (name or id) of what follows `lanes:`.
 fn split(scope: &str) -> Result<(&'static dyn LaneAxis, Option<&str>), Failure> {

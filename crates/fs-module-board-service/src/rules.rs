@@ -32,7 +32,8 @@ pub(crate) enum Act {
     Edit,
     /// The places of the cards.
     Move,
-    /// Taking a column away, which takes the places in it along, also those of cards the asker does not see.
+    /// Taking a column away, which takes the places in it along, also those of cards the asker does not see; taking a lane away,
+    /// which moves the cards it holds, also those the asker does not see.
     Remove,
 }
 
@@ -55,7 +56,7 @@ fn act_of(command: &str) -> Act {
     match command {
         fs_rpc::READ_COMMAND | fs_rpc::WATCH_COMMAND => Act::See,
         "card.move" => Act::Move,
-        "column.remove" => Act::Remove,
+        "column.remove" | "lane.remove" => Act::Remove,
         _ => Act::Edit,
     }
 }

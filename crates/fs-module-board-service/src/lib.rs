@@ -21,6 +21,7 @@ mod commands;
 mod commands_board;
 mod commands_card;
 mod commands_column;
+mod commands_lane;
 mod core;
 mod core_conv;
 mod declared;

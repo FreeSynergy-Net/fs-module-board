@@ -12,7 +12,7 @@ use crate::commands::{AT_BOARD, Asker, BoardCommand, Ran, board_named};
 use crate::errors::{BAD_ARGS, Failure, INTERNAL, REJECTED, UNKNOWN_RECORD, boxed, to_problem};
 
 /// Apply `change` to the board `record` (id or name) and write it.
-async fn edit(
+pub(crate) async fn edit(
     underway: &Underway,
     repo: &BoardRepo,
     record: &str,

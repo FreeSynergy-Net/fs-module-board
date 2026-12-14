@@ -14,6 +14,7 @@ use crate::cards::Cards;
 use crate::commands_board::{CreateBoard, DeleteBoard, RenameBoard};
 use crate::commands_card::MoveCard;
 use crate::commands_column::{CreateColumn, LimitColumn};
+use crate::commands_lane::{AddLane, MoveLane, RemoveLane, RenameLane};
 use crate::errors::{Failure, REJECTED, UNKNOWN_RECORD, UNKNOWN_SCOPE, boxed, step_reused};
 use crate::rules::BoardRules;
 
@@ -50,13 +51,17 @@ pub(crate) trait BoardCommand: Sync {
 }
 
 /// The ONE table of the commands.
-const COMMANDS: [&dyn BoardCommand; 6] = [
+const COMMANDS: [&dyn BoardCommand; 10] = [
     &CreateBoard,
     &RenameBoard,
     &DeleteBoard,
     &CreateColumn,
     &LimitColumn,
     &MoveCard,
+    &AddLane,
+    &RenameLane,
+    &MoveLane,
+    &RemoveLane,
 ];
 
 /// The command with this key.

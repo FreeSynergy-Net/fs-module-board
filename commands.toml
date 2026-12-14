@@ -178,3 +178,138 @@ label = "board.param.before"
 group = "board.group.place"
 hint = "board.hint.before"
 order = 4
+
+[[commands]]
+capability = "lane.add"
+object = "Board"
+activity = "Add"
+call = "Boards.editLanes"
+label = "board.cmd.lane-add"
+access = "write"
+help = { topic = "board-lane-add", text = { en = "Add a lane to the board (record: its id or its name): a manual lane with an id and a name, at the end or next to another lane (after or before). The id stays the same when the lane is renamed or moved." } }
+
+[[commands.params]]
+path = "id"
+type = "text"
+required = true
+label = "board.param.lane-id"
+group = "board.group.board"
+hint = "board.hint.lane-id"
+order = 1
+
+[[commands.params]]
+path = "name"
+type = "text"
+required = true
+label = "board.param.lane-name"
+group = "board.group.board"
+hint = "board.hint.lane-name"
+order = 2
+
+[[commands.params]]
+path = "after"
+type = "text"
+required = false
+label = "board.param.after-lane"
+group = "board.group.board"
+hint = "board.hint.after-lane"
+order = 3
+
+[[commands.params]]
+path = "before"
+type = "text"
+required = false
+label = "board.param.before-lane"
+group = "board.group.board"
+hint = "board.hint.before-lane"
+order = 4
+
+[[commands]]
+capability = "lane.rename"
+object = "Board"
+activity = "Update"
+call = "Boards.editLanes"
+label = "board.cmd.lane-rename"
+access = "write"
+help = { topic = "board-lane-rename", text = { en = "Give a lane of the board a new name. Its id and its cards stay." } }
+
+[[commands.params]]
+path = "lane"
+type = "text"
+required = true
+label = "board.param.lane"
+group = "board.group.board"
+hint = "board.hint.lane"
+order = 1
+
+[[commands.params]]
+path = "name"
+type = "text"
+required = true
+label = "board.param.lane-name"
+group = "board.group.board"
+hint = "board.hint.lane-name"
+order = 2
+
+[[commands]]
+capability = "lane.move"
+object = "Board"
+activity = "Move"
+call = "Boards.editLanes"
+label = "board.cmd.lane-move"
+access = "write"
+help = { topic = "board-lane-move", text = { en = "Move a lane next to another lane: name exactly one neighbour (after or before), never a number. Its id and its cards stay." } }
+
+[[commands.params]]
+path = "lane"
+type = "text"
+required = true
+label = "board.param.lane"
+group = "board.group.board"
+hint = "board.hint.lane"
+order = 1
+
+[[commands.params]]
+path = "after"
+type = "text"
+required = false
+label = "board.param.after-lane"
+group = "board.group.board"
+hint = "board.hint.after-lane"
+order = 2
+
+[[commands.params]]
+path = "before"
+type = "text"
+required = false
+label = "board.param.before-lane"
+group = "board.group.board"
+hint = "board.hint.before-lane"
+order = 3
+
+[[commands]]
+capability = "lane.remove"
+object = "Board"
+activity = "Remove"
+call = "Boards.editLanes"
+label = "board.cmd.lane-remove"
+access = "write"
+help = { topic = "board-lane-remove", text = { en = "Remove a lane. A manual lane that holds cards needs a target lane for them: without one the removal is refused and nothing is lost. A lane that only shows a field value is not removed by a command." } }
+
+[[commands.params]]
+path = "lane"
+type = "text"
+required = true
+label = "board.param.lane"
+group = "board.group.board"
+hint = "board.hint.lane"
+order = 1
+
+[[commands.params]]
+path = "target"
+type = "text"
+required = false
+label = "board.param.target-lane"
+group = "board.group.board"
+hint = "board.hint.target-lane"
+order = 2

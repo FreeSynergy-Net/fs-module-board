@@ -83,17 +83,17 @@ pub enum LaneRefusal {
     #[error("{0:?} is no lane name (1 to 200 characters, no control character)")]
     BadName(String),
     /// A lane with this identity exists.
-    #[error("the lane {0:?} exists already")]
+    #[error("the lane \"{0}\" exists already")]
     Taken(LaneRef),
     /// No lane with this identity.
-    #[error("no lane {0:?}")]
+    #[error("no lane \"{0}\"")]
     Unknown(LaneRef),
     /// The lane is a projection of a field: its values make it, no command changes it.
-    #[error("the lane {0:?} is the projection of a field value: it is not changed by a command")]
+    #[error("the lane \"{0}\" is the projection of a field value: it is not changed by a command")]
     Projection(LaneRef),
     /// The lane holds cards and no target was named.
     #[error(
-        "the lane {lane:?} holds {items} card(s): name the lane they move to (`target`); nothing was changed"
+        "the lane \"{lane}\" holds {items} card(s): name the lane they move to (`target`); nothing was changed"
     )]
     NeedsTarget {
         /// The lane that was to go.
@@ -102,10 +102,10 @@ pub enum LaneRefusal {
         items: usize,
     },
     /// The target is the lane itself.
-    #[error("the lane {0:?} cannot be its own neighbour or target")]
+    #[error("the lane \"{0}\" cannot be its own neighbour or target")]
     SameLane(LaneRef),
     /// The target cannot hold cards by itself.
-    #[error("the lane {0:?} cannot take cards: it is no manual lane")]
+    #[error("the lane \"{0}\" cannot take cards: it is no manual lane")]
     TargetCannotTake(LaneRef),
     /// A move needs exactly one neighbour.
     #[error("name exactly one neighbour lane: `after` or `before`")]
