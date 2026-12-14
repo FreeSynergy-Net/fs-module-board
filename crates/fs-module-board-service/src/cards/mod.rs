@@ -5,7 +5,8 @@
 //! with the context of the asker.
 
 mod facts;
-#[allow(dead_code)] // LN-1: the source exists and is tested; nothing serves the board form through it yet
+#[allow(dead_code)]
+// LN-1: the source exists and is tested; nothing serves the board form through it yet
 mod lane;
 mod list;
 mod registry;
