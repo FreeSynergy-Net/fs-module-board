@@ -112,7 +112,7 @@ fn edit_and_move_are_the_owners_only() {
         let made = common::invoke(&owner.form, "board.rename", "work", &[("name", "work")]).await;
         assert!(made.is_ok());
         let change = rights_support::newest_change(&owner).await;
-        let commands: [Command; 6] = [
+        let commands: [Command; 10] = [
             (
                 "board.create",
                 "",
@@ -127,6 +127,10 @@ fn edit_and_move_are_the_owners_only() {
                 &[("column", "todo"), ("limit", "1")],
             ),
             ("card.move", "a", &[("board", "work"), ("column", "doing")]),
+            ("lane.add", "work", &[("id", "x"), ("name", "X")]),
+            ("lane.rename", "work", &[("lane", "x"), ("name", "Y")]),
+            ("lane.move", "work", &[("lane", "x"), ("after", "y")]),
+            ("lane.remove", "work", &[("lane", "x")]),
         ];
         let before = state(&owner).await;
         for (name, actor, person) in others() {

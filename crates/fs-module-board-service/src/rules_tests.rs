@@ -33,6 +33,10 @@ fn who_may_see_edit_and_move() {
         "column.create",
         "column.limit",
         "column.remove",
+        "lane.add",
+        "lane.rename",
+        "lane.move",
+        "lane.remove",
         "change.revert",
         "something.new",
     ];
@@ -104,6 +108,8 @@ fn a_run_of_the_owner_gets_no_owner_rules() {
         ("form.read", true),
         ("card.move", false),
         ("column.remove", false),
+        ("lane.add", false),
+        ("lane.remove", false),
         ("change.revert", false),
     ] {
         let ask = Ask::new(&who, command, None, Utc::from_millis(0));

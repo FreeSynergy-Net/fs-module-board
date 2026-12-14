@@ -171,7 +171,7 @@ fn old_board() -> Board {
 fn an_old_board_reads_the_same_lanes_as_before() {
     let board = old_board();
     assert_eq!(board.problem(), None);
-    assert!(board.lane_objects.is_empty());
+    assert_eq!(board.lane_objects.len(), 0);
     let lanes = board.lanes_of(ObjectId::new());
     // the axes in the order of the old map, the values in their order, each named by its value
     let seen: Vec<(String, String)> = lanes
