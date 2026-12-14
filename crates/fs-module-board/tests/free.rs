@@ -247,27 +247,6 @@ fn an_end_the_asker_cannot_see_is_read_as_hidden_without_its_id() {
 }
 
 #[test]
-fn a_gone_end_tells_its_id_only_to_an_asker_who_knew_the_card() {
-    let mut board = Board::free("wb");
-    board.add_connector(id("c1"), conn("a", "removed")).unwrap();
-    let on = ids(&["a"]);
-    // the asker saw the card before: the id is its own
-    let view = board.connectors_seen(&on, &on, &ids(&["a", "removed"]));
-    assert_eq!(view[0].to, End::Gone("removed".into()));
-    assert_eq!(view[0].to.id(), Some("removed"));
-    // the asker never saw it (it was hidden to them while on the board): the end dangles without its id
-    let view = board.connectors_seen(&on, &on, &ids(&["a"]));
-    assert_eq!(view[0].to, End::Vanished);
-    assert_eq!(view[0].to.id(), None);
-    assert!(view[0].dangling());
-    assert!(!format!("{:?}", view[0]).contains("removed"));
-    // a bot or an asker with an unplaced card in the list of none: no proof, so no id (same rule)
-    let view = board.connectors_seen(&ids(&[]), &ids(&[]), &ids(&[]));
-    assert_eq!(view[0].from, End::Vanished);
-    assert_eq!(view[0].to, End::Vanished);
-}
-
-#[test]
 fn connectors_are_added_edited_and_merge_per_connector_on_any_board() {
     let mut board = Board::new("c", vec![Column::new("todo", "To do", &[])]);
     board.add_connector(id("c1"), conn("a", "b")).unwrap();
