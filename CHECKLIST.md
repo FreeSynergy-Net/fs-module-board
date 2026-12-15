@@ -16,3 +16,4 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] LN-3: `Board::check_no_step_points_at` returns Ok (Null Object, steps are not checked yet); it refuses a lane that workflow steps point at once `step.lane` exists (needs a shared `LaneRef` type and a read path to the workflow module).
 - [ ] LN-1: serve the board form through the `lane` column source (`LaneColumns`, built and tested, not wired yet).
 - [ ] LN-1: the lane name becomes a text object (`LaneName` is one checked text until text objects exist).
+- [ ] 15.12. `board.place.set-many` (C4 canvas, `move-many` slot): one atomic command that moves several cards, all or none, answers the first refusal; until it exists the canvas sends one `board.place.set` per card. Also for the canvas: slots `order` (z, via `place.set`) and `connector-edit` (`board.connector.edit`) need no new command.
