@@ -25,9 +25,9 @@ jobs:
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@d4eb70c626d126e06057d2fd66dd697a3b1e840e
         with:
           package: fs-module-board
-          version: "0.1.0"
+          version: "0.2.0"
       - name: semver fs-module-board-service
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@d4eb70c626d126e06057d2fd66dd697a3b1e840e
         with:
           package: fs-module-board-service
-          version: "0.1.0"
+          version: "0.2.0"

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+Working version, only lightly tested, may change. This release carries: the lane objects and the lane commands, the placement kinds (`column-rank`, `free`), board connectors and the places and connectors read scopes. Breaking minor step of the 0.7.0 release chain (its dependency requirements stay as they are in this commit). Written with AI help (Claude Sonnet 5.5).
 
 - The column source `lane` (`LaneColumns`, key `lane`): shows the lanes of a board, `manual` and `by-field`, as columns; which cards stand in a lane is asked of its `Membership`, an unknown lane key is refused. `ListColumns` is untouched and nothing is wired to the new source yet. Steps are not checked yet: `lane.remove` asks `Board::check_no_step_points_at`, a Null Object that returns Ok until LN-3 (`step.lane`), so a lane that workflow steps point at is NOT refused today.
 - More tests for `lane.remove`: a wrong target (the lane itself, a by-field lane, a projection) is refused and the board is unchanged; moving the cards into a lane that holds cards keeps all of them, none twice.

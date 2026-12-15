@@ -782,7 +782,7 @@ dependencies = [
 
 [[package]]
 name = "fs-module-board"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "fs-lib-rank",
@@ -797,7 +797,7 @@ dependencies = [
 
 [[package]]
 name = "fs-module-board-service"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "capnp",
