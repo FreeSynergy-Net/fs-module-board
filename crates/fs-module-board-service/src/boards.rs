@@ -10,7 +10,8 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use fs_interfaces::board_capnp::boards;
-use fs_interfaces::module::{Ask, Context, Declaration, RightsRules as _};
+use fs_interfaces::module::{Ask, Context, Declaration};
+use fs_kernel_decision::{Decide as _, Ruling};
 use fs_module_board::model::{Board, Column};
 use fs_module_board::{BoardEntry, BoardRepo, Boards, Error, Revision};
 use fs_objects::ObjectId;
@@ -63,14 +64,14 @@ impl BoardsImpl {
                 .clears_declared(seat, &self.doors, command, now())
                 .await
         };
-        cleared.map_err(|r| rejected(format!("forbidden: outside the profile: {}", r.detail)))
+        cleared.map_err(|r| rejected(format!("forbidden: outside the profile: {}", r.detail())))
     }
 
     /// The rules say yes to `command` for this caller.
     fn permit(&self, command: &str) -> Done {
         let who = self.who()?;
         let ask = Ask::new(&who, command, None, now());
-        if self.rules.may(&ask).is_allowed() {
+        if matches!(self.rules.decide(&ask), Ruling::Yes(_)) {
             Ok(())
         } else {
             Err(rejected("forbidden: this caller may not do that"))

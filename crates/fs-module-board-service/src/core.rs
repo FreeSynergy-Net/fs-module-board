@@ -106,7 +106,7 @@ impl ModuleCore for BoardCore {
     async fn apply(&self, sent: &Stamped) -> Result<Applied, Refusal> {
         let (cx, c) = (sent.who(), sent.command().what.clone());
         let plain = |p: Box<fs_rpc::Problem>| refusal_of(&p);
-        let expect = parse_expect(c.expect.as_deref().unwrap_or("")).map_err(plain)?;
+        let expect = parse_expect(c.expect.as_ref().map_or("", |t| t.wire())).map_err(plain)?;
         let step = match &c.step {
             Some(s) => parse_step(&s.run, &s.step).map_err(plain)?,
             None => None,

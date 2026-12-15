@@ -3,6 +3,7 @@
 //! Pattern: Table-driven test.
 
 use fs_interfaces::module::{Actor, Ask, Caller, Context, RightsRules as _};
+use fs_kernel_decision::{Decide as _, Ruling};
 use fs_types::{BasicValue as _, PersonRef, Reference, Utc};
 
 use super::BoardRules;
@@ -67,7 +68,11 @@ fn who_may_see_edit_and_move() {
         ] {
             for command in commands {
                 let ask = Ask::new(&who, command, None, Utc::from_millis(0));
-                assert_eq!(rules.may(&ask).is_allowed(), allowed, "{name}: {command}");
+                assert_eq!(
+                    matches!(rules.decide(&ask), Ruling::Yes(_)),
+                    allowed,
+                    "{name}: {command}"
+                );
             }
         }
         let fields = name == "owner";
@@ -118,7 +123,11 @@ fn a_run_of_the_owner_gets_no_owner_rules() {
         ("change.revert", false),
     ] {
         let ask = Ask::new(&who, command, None, Utc::from_millis(0));
-        assert_eq!(rules.may(&ask).is_allowed(), allowed, "{command}");
+        assert_eq!(
+            matches!(rules.decide(&ask), Ruling::Yes(_)),
+            allowed,
+            "{command}"
+        );
     }
     assert!(rules.hidden(&who, "a", "title").is_some());
 }

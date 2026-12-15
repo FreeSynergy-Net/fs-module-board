@@ -15,14 +15,16 @@ use std::sync::Arc;
 
 use fs_interfaces::module::{
     Actor, Ask, Caller, Context, ModuleCore as _, ModuleRead as _, PageQuery, StepRef, Value,
-    Verdict, admit_revert,
+    admit_revert,
 };
 use fs_interfaces::object::Command;
+use fs_kernel_decision::{Ruling, Why as _};
 use fs_module_board::model::Column;
 use fs_module_board::{BoardRepo, Boards as _};
 use fs_module_board_service::BoardCore;
 use fs_objects::{ChangeFilter, Store, TursoStore};
 use fs_rpc::Underway;
+use fs_types::contract_name::{CheckedName as _, CommandKey, KindName};
 use fs_types::{PersonRef, Utc};
 use tokio::task::LocalSet;
 
@@ -58,7 +60,6 @@ async fn only_the_owner_as_a_person_writes_and_strangers_see_nothing() {
                 "card.move",
                 "change.revert",
             ];
-            let not_owner = Verdict::deny("not-owner");
             for (name, actor, person, is_owner, sees) in [
                 ("owner", Actor::Person, owner.clone(), true, true),
                 ("owner's bot", Actor::Bot, owner.clone(), false, true),
@@ -68,11 +69,14 @@ async fn only_the_owner_as_a_person_writes_and_strangers_see_nothing() {
                 let who = context(actor, person);
                 for command in writes {
                     let ask = Ask::new(&who, command, None, Utc::from_millis(0));
-                    let verdict = core.rules().may(&ask);
+                    let verdict = core.rules().decide(&ask);
                     if is_owner {
-                        assert_eq!(verdict, Verdict::Allow, "{name}: {command}");
+                        assert!(matches!(verdict, Ruling::Yes(_)), "{name}: {command}");
                     } else {
-                        assert_eq!(verdict, not_owner, "{name}: {command}");
+                        assert!(
+                            matches!(&verdict, Ruling::No(d) if d.code().to_string() == "not-owner"),
+                            "{name}: {command}"
+                        );
                     }
                 }
                 let followed = core.follows(&who, "", "");
@@ -80,7 +84,7 @@ async fn only_the_owner_as_a_person_writes_and_strangers_see_nothing() {
                     Ok(_) => assert!(sees, "{name} follows"),
                     Err(why) => {
                         assert!(!sees, "{name} follows: {why:?}");
-                        assert_eq!(why.detail, "not-owner", "{name}");
+                        assert_eq!(why.detail(), "not-owner", "{name}");
                     }
                 }
                 let mut query = PageQuery::default();
@@ -111,7 +115,11 @@ async fn a_change_names_its_command_to_who_may_see_it() {
             let cards = common::fake_cards(common::visible(&[]));
             let core = BoardCore::new(repo, Rc::new(cards), Underway::new());
             let who = context(Actor::Person, owner);
-            let mut command = Command::new("Board", "Create", "board.create");
+            let mut command = Command::new(
+                KindName::parse("Board").unwrap(),
+                "Create",
+                &CommandKey::parse("board.create").unwrap(),
+            );
             command.what.command = "board.create".into();
             command.what.args = vec![
                 Value::new("name", "named"),
@@ -164,7 +172,11 @@ async fn a_change_without_its_note_stays_unnamed_beside_a_later_named_one() {
             let cards = common::fake_cards(common::visible(&[]));
             let core = BoardCore::new(repo, Rc::new(cards), Underway::new());
             let who = context(Actor::Person, owner);
-            let mut command = Command::new("Board", "Update", "column.limit");
+            let mut command = Command::new(
+                KindName::parse("Board").unwrap(),
+                "Update",
+                &CommandKey::parse("column.limit").unwrap(),
+            );
             command.what.command = "column.limit".into();
             command.what.record = Some(board.id.to_string());
             command.what.args = vec![Value::new("column", "todo"), Value::new("limit", "2")];

@@ -5,6 +5,7 @@
 use fs_interfaces::module::{
     Applied, ChangeKind, ChangeRef, Conflict, FieldClash, Origin, Refusal,
 };
+use fs_interfaces::object::Keyed as _;
 use fs_objects::Activity;
 use fs_rpc::Problem;
 use fs_types::{BasicValue as _, Utc};
@@ -17,33 +18,21 @@ const PREFIX: &str = "form-source-";
 /// A problem of the commands as the refusal of the contract: the kind without the prefix of the wire (the wrapper adds it again);
 /// a type that is no kind of this contract (a store failure) is `internal`, its status and text stay.
 pub(crate) fn refusal_of(p: &Problem) -> Refusal {
-    let mut r = Refusal::default();
-    p.problem_type
-        .strip_prefix(PREFIX)
-        .unwrap_or("internal")
-        .clone_into(&mut r.kind);
-    r.status = p.status;
-    r.detail.clone_from(&p.detail);
-    r
+    let word = p.problem_type.strip_prefix(PREFIX).unwrap_or("internal");
+    Refusal::from_wire(word, p.status, &p.detail, None)
 }
 
 /// A refusal of a card source as the problem of a command.
 #[allow(clippy::needless_pass_by_value, clippy::unnecessary_box_returns)]
 pub(crate) fn problem_of(r: Refusal) -> Box<Problem> {
-    let kind = format!("{PREFIX}{}", r.kind);
-    crate::errors::boxed(&kind, r.detail, r.status)
+    let kind = format!("{PREFIX}{}", r.kind().key());
+    crate::errors::boxed(&kind, r.detail().to_owned(), r.status().code())
 }
 
 /// An RPC error of a read (a problem inside, or a broken store) as the refusal.
 pub(crate) fn refusal_of_error(e: &capnp::Error) -> Refusal {
     Problem::from_error(e).map_or_else(
-        || {
-            let mut r = Refusal::default();
-            "internal".clone_into(&mut r.kind);
-            r.status = 500;
-            r.detail = e.to_string();
-            r
-        },
+        || Refusal::from_wire("internal", 500, &e.to_string(), None),
         |p| refusal_of(&p),
     )
 }

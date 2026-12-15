@@ -86,10 +86,11 @@ pub(crate) fn step_reused() -> Failure {
 }
 
 /// A refusal of the contract as the error of a `board.capnp` method.
+#[allow(clippy::needless_pass_by_value)] // used as `map_err(refusal_error)`
 pub(crate) fn refusal_error(r: fs_interfaces::module::Refusal) -> capnp::Error {
-    if r.status == 422 {
-        rejected(r.detail)
+    if r.status().code() == 422 {
+        rejected(r.detail())
     } else {
-        capnp::Error::failed(r.detail)
+        capnp::Error::failed(r.detail().to_owned())
     }
 }

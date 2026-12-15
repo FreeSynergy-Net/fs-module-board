@@ -16,7 +16,7 @@ use fs_module_board_service::{FORM_CARDS, FORM_ROWS, LEVEL, command_ids};
 use tokio::task::LocalSet;
 
 /// The rows the suite cannot run on this fixture (nothing to lock, black out, filter or reserve to people).
-const ALLOWED_SKIPS: [&str; 11] = [
+const ALLOWED_SKIPS: [&str; 12] = [
     "6 unknown scope",
     "9 ",
     "11 forbidden",
@@ -28,6 +28,7 @@ const ALLOWED_SKIPS: [&str; 11] = [
     "HR",
     "W1-W10",
     "TC1-TC6",
+    "T source type", // no declared form names its type (the rows of the board name no source type)
 ];
 
 struct Fixture {
@@ -176,14 +177,18 @@ async fn the_suite_of_module_v1_passes() {
                 work: uuid::Uuid::from_bytes(work).to_string(),
             })
             .await;
-            assert!(report.failures.is_empty(), "{:#?}", report.failures);
+            assert!(report.failures().is_empty(), "{:#?}", report.failures());
             let odd: Vec<_> = report
-                .skipped
+                .skipped()
                 .iter()
                 .filter(|s| !ALLOWED_SKIPS.iter().any(|a| s.starts_with(a)))
                 .collect();
             assert!(odd.is_empty(), "{odd:#?}");
-            println!("checked {} skipped {:#?}", report.checked, report.skipped);
+            println!(
+                "checked {} skipped {:#?}",
+                report.checked(),
+                report.skipped()
+            );
         })
         .await;
 }

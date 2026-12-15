@@ -11,6 +11,8 @@ use fs_interfaces::module::{Context, Refusal, Value};
 use fs_interfaces::object::{ConditionSpec, Disclosure, Object as _, Registry};
 use fs_module_board::model::{Board, Card, Layout, Source};
 
+use fs_types::contract_name::CheckedName as _;
+
 use super::list;
 use crate::core_conv::refusal_of;
 use crate::errors::{REJECTED, problem};
@@ -143,7 +145,7 @@ impl Cards {
             let id = card.object.id().to_owned();
             let on_it = picked.as_ref().is_none_or(|p| p.contains(&id))
                 || board.placement().is_placed(board, &id);
-            if card.object.kind() != kind || !on_it {
+            if card.object.kind().as_str() != kind || !on_it {
                 continue;
             }
             // a source that gives more than was asked is not passed on
@@ -202,7 +204,13 @@ mod tests {
         }
 
         fn cards<'a>(&'a self, _: CardAsk<'a>) -> Reply<'a, CardPage> {
-            let mut card = Given::new(ObjectRef::new("Task", "a"), "needs-action");
+            let mut card = Given::new(
+                ObjectRef::new(
+                    fs_types::contract_name::KindName::parse("Task").unwrap(),
+                    "a",
+                ),
+                "needs-action",
+            );
             card.values = vec![Value::new("title", "secret")];
             Box::pin(async move { Ok(CardPage::new(vec![card], "")) })
         }

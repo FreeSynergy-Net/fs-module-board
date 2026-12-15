@@ -6,7 +6,8 @@
 //! The same object answers the form (`fs_rpc::Guarded`) and the contract `board.capnp` (`boards.rs`). Moving the profiles into
 //! the profile store of the settings module is open.
 
-use fs_interfaces::module::{Ask, Context, HiddenReason, RightsRules, Verdict};
+use fs_interfaces::module::{Allowed, Ask, Context, Denied, HiddenReason, RightsRules};
+use fs_kernel_decision::{Decide, Ruling};
 use fs_types::PersonRef;
 
 /// The fields of a record that are the board's own data. Every other field belongs to a card and its owner module.
@@ -108,15 +109,20 @@ impl BoardRules {
     }
 }
 
-impl RightsRules for BoardRules {
-    fn may(&self, ask: &Ask<'_>) -> Verdict {
+impl Decide<Ask<'_>> for BoardRules {
+    type Yes = Allowed;
+    type No = Denied;
+
+    fn decide(&self, ask: &Ask<'_>) -> Ruling<Allowed, Denied> {
         if self.allows(ask.who, act_of(ask.command)) {
-            Verdict::Allow
+            Ruling::Yes(Allowed::new())
         } else {
-            Verdict::deny("not-owner")
+            Ruling::No(Denied::fixed("not-owner"))
         }
     }
+}
 
+impl RightsRules for BoardRules {
     fn hidden(&self, who: &Context, _record: &str, field: &str) -> Option<HiddenReason> {
         let own = BOARD_FIELDS.contains(&field) && self.allows(who, Act::See);
         (!own && !self.allows(who, Act::Fields)).then_some(HiddenReason::NoRight)

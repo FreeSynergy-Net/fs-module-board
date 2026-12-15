@@ -46,7 +46,16 @@ impl CardSource for Fake {
     fn cards<'a>(&'a self, _ask: CardAsk<'a>) -> Reply<'a, CardPage> {
         let ids = self.0.borrow().clone();
         let cards = ids.iter().map(|id| {
-            let mut card = Card::new(ObjectRef::new("Task", id), "needs-action");
+            let mut card = Card::new(
+                ObjectRef::new(
+                    {
+                        use fs_types::contract_name::CheckedName as _;
+                        fs_types::contract_name::KindName::parse("Task").unwrap()
+                    },
+                    id,
+                ),
+                "needs-action",
+            );
             // `secret` is a field no form asks for: a source that over-delivers
             card.values = vec![Value::new("title", id), Value::new("secret", id)];
             card

@@ -14,6 +14,7 @@ use fs_module_board::BoardRepo;
 use fs_module_board_service::{Board, Cards};
 use fs_objects::{Store, TursoStore};
 use fs_rpc::{Caller, PerConnection, Ports, Run};
+use fs_types::contract_name::{CheckedName as _, CommandKey};
 use fs_types::{PersonRef, Utc};
 use tokio::sync::oneshot;
 use tokio::task::LocalSet;
@@ -35,7 +36,11 @@ impl Permits for Profiles {
     fn permit<'a>(&'a self, profile: &'a ProfileRef) -> Reply<'a, Permit> {
         let found = self.listed.get(profile.name()).map(|keys| {
             let budget = Budget::of([(STEPS, self.steps.get())]);
-            Permit::of(keys.iter().copied(), Vec::new(), budget).expect("permit")
+            let keys: Vec<CommandKey> = keys
+                .iter()
+                .map(|k| CommandKey::parse(k).expect("a command key"))
+                .collect();
+            Permit::of(keys, Vec::new(), budget).expect("permit")
         });
         Box::pin(std::future::ready(
             found.ok_or_else(|| Refusal::forbidden("unknown-profile")),

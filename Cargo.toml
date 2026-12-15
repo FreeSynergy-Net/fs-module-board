@@ -8,4 +8,48 @@ authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-module-board"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-rust-version = "1.89"
+rust-version = "1.95"
+
+# DEV-ONLY (CLAUDE.md 4b): the 0.7.0 interfaces line and the rpc head are not in the registry yet.
+# This block MUST be removed before any release; then take the registry versions.
+# Form found by the starter probe: the table named by the registry index URL (a second table form is ignored).
+[patch."https://github.com/FreeSynergy-Net/fs-crates"]
+# The crates of the interfaces and rpc heads (renamed R-2: fs-kernel-*; the old names are pointer crates of the same repos), one line per crate.
+fs-actor-kinds = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-agreement-directory = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-events = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-group-directory = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-actor-kinds = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-agreement-directory = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-decision = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-events = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-fixture-kit = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-formats = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-group-directory = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-person-directory = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-proposal-directory = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-scene-frame = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-scene-stage = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-person-directory = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-proposal-directory = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
+fs-kernel-providers = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fca9a916e60962e69163f421d348ed64ea2eca22" }
+fs-kernel-rights = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fca9a916e60962e69163f421d348ed64ea2eca22" }
+fs-kernel-service-kit = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fca9a916e60962e69163f421d348ed64ea2eca22" }
+fs-kernel-service-shell = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fca9a916e60962e69163f421d348ed64ea2eca22" }
+fs-rpc = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fca9a916e60962e69163f421d348ed64ea2eca22" }
+fs-trusted-path = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fca9a916e60962e69163f421d348ed64ea2eca22" }
+# fs-module-planning main (4451d7c0): the registry 0.7.0 crates were published on the 0.6 deps. DEV-ONLY.
+# fs-module-person next/0.7.0 (72172d8b, 0.7.0 line): fs-person-service from the registry (0.6.6) is on the 0.6 shapes. DEV-ONLY, removed with the block above.
+fs-person = { git = "https://github.com/FreeSynergy-Net/fs-module-person", rev = "72172d8b9d272d0075fc6cdb2a2d008c77266389" }
+fs-person-service = { git = "https://github.com/FreeSynergy-Net/fs-module-person", rev = "72172d8b9d272d0075fc6cdb2a2d008c77266389" }
+fs-modules-planning = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "4451d7c0693fbfd2c9124788acf981ea86ffcef8" }
+fs-modules-planning-client = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "4451d7c0693fbfd2c9124788acf981ea86ffcef8" }
+fs-tasks-core = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "4451d7c0693fbfd2c9124788acf981ea86ffcef8" }
+fs-tasks-sample = { git = "https://github.com/FreeSynergy-Net/fs-module-planning", rev = "4451d7c0693fbfd2c9124788acf981ea86ffcef8" }

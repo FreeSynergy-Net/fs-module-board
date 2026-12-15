@@ -14,6 +14,7 @@ use fs_interfaces::tasks_capnp::tasks;
 use fs_jscalendar::time::{Zone, fmt_utc, parse_local};
 use fs_tasks_core::Task;
 use fs_types::PersonRef;
+use fs_types::contract_name::{CheckedName as _, KindName};
 
 use super::facts;
 use super::task_filter::TaskFilter;
@@ -86,7 +87,10 @@ fn card_of(task: &Task, ask: &CardAsk<'_>) -> Card {
         .find(|(name, _)| *name == ask.source.by)
         .map(|(_, v)| v.clone())
         .unwrap_or_default();
-    let mut card = Card::new(ObjectRef::new(KIND, &task.uid), &by);
+    let mut card = Card::new(
+        ObjectRef::new(KindName::parse(KIND).expect("a kind name"), &task.uid),
+        &by,
+    );
     card.values = values
         .iter()
         .filter(|(name, _)| ask.asked.shows(name))

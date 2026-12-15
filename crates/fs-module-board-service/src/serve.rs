@@ -201,6 +201,6 @@ mod tests {
         let text = String::from_utf8(err).unwrap();
         assert_eq!(code, 1, "{text}");
         assert_eq!(text.lines().count(), 1, "{text}");
-        assert!(text.contains("start the person module first"), "{text}");
+        assert!(text.contains("has no \"me\" yet"), "{text}");
     }
 }

@@ -207,6 +207,6 @@ mod tests {
         let mut wrong = spec("garden");
         wrong.args.push(Value::new("label", "garden"));
         let why = filter.condition(&wrong, &[]).map(|_| ()).unwrap_err();
-        assert_eq!(why.kind, "bad-arguments");
+        assert_eq!(why.kind().key(), "bad-arguments");
     }
 }
