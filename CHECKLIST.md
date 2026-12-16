@@ -16,3 +16,6 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] LN-3: `Board::check_no_step_points_at` returns Ok (Null Object, steps are not checked yet); it refuses a lane that workflow steps point at once `step.lane` exists (needs a shared `LaneRef` type and a read path to the workflow module).
 - [ ] LN-1: serve the board form through the `lane` column source (`LaneColumns`, built and tested, not wired yet).
 - [ ] LN-1: the lane name becomes a text object (`LaneName` is one checked text until text objects exist).
+- [ ] Pages on a board (new board concept; from the old fs-draw engine, `reading/` page and cycle rules)
+- [ ] Connector object between cards (the old Anchor becomes a field of it; the arrow geometry stays in the module drawing)
+- [ ] Locks and ownership of board objects, decided by the door (from the old fs-draw engine; undo comes from the object model)
