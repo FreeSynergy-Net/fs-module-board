@@ -19,3 +19,70 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] Pages on a board (new board concept; from the old fs-draw engine, `reading/` page and cycle rules)
 - [ ] Connector object between cards (the old Anchor becomes a field of it; the arrow geometry stays in the module drawing)
 - [ ] Locks and ownership of board objects, decided by the door (from the old fs-draw engine; undo comes from the object model)
+- [ ] 21.12. B6-K1: keyword sheet over dispatch bus · Keyword sheet over the dispatch bus, once board reaches planning there
+- [ ] 21.12. B6-K2: hand-placed card without keyword · A card placed by hand stays without keyword; card.move asks without filter; decide together with Q2 (decision needed)
+- [ ] 21.12. B6-K3: combinators with the second sheet · Combinators only with the second sheet
+- [ ] 21.12. B6-S10: write answer must not carry data without form.read · Must be fixed before bots get a write right: no data in the write answer without form.read
+- [ ] 21.12. B6-S11: owner's bot refused with "not-owner" · The owner's bot is refused with not-owner; one word for "not a person" across the modules (person uses not-a-person), at next touch of rules.rs
+- [ ] 21.12. B6-S12: guarded core test on what the owner's bot sees · guarded_core.rs asserts what the owner's bot sees on page; together with S10
+- [ ] 21.12. B6-S8: renaming uses column.limit · Renaming runs through column.limit; own command key when the form gets one
+- [ ] 21.12. B6-S9: contract comment board.open wrong · Fix the contract comment of board.open (reading is form.read) at the next touch of the board contract
+- [ ] 21.12. Board 0.7.0 adoption head · check the StepPointer gate on the board 0.7.0 adoption head
+- [ ] 21.12. Board as display with column sources (workflow, list, property, time grid)
+- [ ] 21.12. Board before B-7: label filter refused, lanes and sample missing · Label filter is refused; other lane axes and sample data missing in the board service; board to planning never ran end to end
+- [ ] 21.12. Board cards S1 to S3 review · TaskProgress next to the task card source (with B-10); the Place.moves change should be an AS2 Move object (object, origin, target); doc says moves counts at least, not exact
+- [ ] 21.12. Board catalog requires person 0.0.3 and planning 0.3.0 raised to the 0.6 versions · open
+- [ ] 21.12. Board command rights, state words and standard columns grow · a new command with another right adds an arm; a second record kind would need the state words and standard columns as objects
+- [ ] 21.12. Board contract doors must use the seat and clears check · Board contract doors build their own context and ask no shared step; they must take the seat from the ports and ask the declared keys before the store; needed before the run-start bundle lands
+- [ ] 21.12. Board door B6-S2 bundle · board-door 23bd9b7f approved by a2, must be rebased onto the new main and bundled with PR-2/3/5/5b; local r2 not pushed
+- [ ] 21.12. Board door review and Windows and coding-rule gates not run · review of the new commits pending; Windows and the coding-rule gate were not run locally
+- [ ] 21.12. Board lock still holds old rank crate · The board lock still holds the old rank crate once through the planning git pin; goes away when the pin moves to a planning commit with this change
+- [ ] 21.12. Board module B-7 (task board frontend) parked · B-7 waits for runner and several modules per window (S2 start); parked as W-5
+- [ ] 21.12. Board open after B-6 · Share board (contract); planning asks with the context of the asker (until then cards only for the owner); removed card ids stay in owner history and bot references
+- [ ] 21.12. Board open cards · Gone(id) known-source card, Point and Extent move, capnp schema
+- [ ] 21.12. Board pin to planning 0.8.0 · branch pin-070 pushed, not for landing; needs planning 0.8.0 served, then the whole development patch goes (started)
+- [ ] 21.12. Board pins block the tag · the branch carries a patch block for unreleased fs-rpc, planning and person revisions; no tag until released, and normal dependencies are affected too
+- [ ] 21.12. Board placement branches on hold · wb2-placement 4bc30040 and wb2b-read-scope 9840c248 held because of a name clash with the places topic; rename commit to come
+- [ ] 21.12. Board port to 0.6: review conditions (revert must check the command; actor check uses the person rule not the actor; card.move object "Board"; one stale door entry in root.rs) · open
+- [ ] 21.12. Board reading planning without own check · Board asks planning with its own connection; decide the access route in the board's next cut (decision needed)
+- [ ] 21.12. Board references: a drawing placed on a whiteboard by reference (W2) · Connectors are board objects and stay in the board module.
+- [ ] 21.12. Board rights and kinds (family F9) · the command object names its right; the owner declares words and columns
+- [ ] 21.12. Board status words declared by the owning module · a table of status words per kind; each kind declares its words in its own catalog
+- [ ] 21.12. Board: assignee lanes named by id, name from module person · Before first tag: assignee lanes are named by id; the name must come from module person
+- [ ] 21.12. Board: pass serving.underway into the core · Pass serving.underway into the core (API break: stop_self, run_to_end and finish_underway are gone); planning does it in linked stage 7
+- [ ] 21.12. Board: saved lanes with field visible only to those who may see the field · Before the first tag: saved lanes of an axis with a field (assignee) are visible only to the person who may see the field
+- [ ] 21.12. Board: STATE_WORDS from the card source object · Before first tag, before a second card kind: STATE_WORDS comes from the card source object, not a table
+- [ ] 21.12. Board: test bot of owner on lanes:state and lanes:assignee · Before first tag: test that the bot of the owner works on lanes:state and lanes:assignee
+- [ ] 21.12. card.move as an alias of place.set · Later, for the column-rank kind
+- [ ] 21.12. Column source columns:<board> with column limit for empty columns · Today board and column as create arguments are enough; the column source with limit is only for user request; lane as create argument only for a real use case
+- [ ] 21.12. Command catalog generated by hand · The command catalog file was regenerated by script, not by the blueprint tool; regenerate with the tool once it exists
+- [ ] 21.12. Connector object card to drop · board.connector.add exists; the card about anchors and route belongs to the canvas
+- [ ] 21.12. Connector routing for the whiteboard · No crate found; the candidate is layered layout through the rust-sugiyama crate; the cut for it is not yet written
+- [ ] 21.12. Connectors on the board · Connectors are their own collection beside places, linking two card references with label and style name; a gone card leaves a visible dangling connector; delete only by command; unreadable card shows not visible to you
+- [ ] 21.12. Convert between placement kinds · A conversion command between placement kinds; today the kind of a board that holds cards is fixed
+- [ ] 21.12. Enum match candidates and duplicate code with planning · 2 kind-A, 4 kind-C, 7 duplicate blocks equal to fs-module-planning (65, 49, 34, 69, 33, 34, 48 equal lines); duplicate code should be one shared object
+- [ ] 21.12. Form cards-on-canvas · Shows free places and connectors; the canvas component is built by another team
+- [ ] 21.12. Gone end always reads as vanished · The known-cards set for a gone end is built from the current board, so a gone end is never reached; either use a real source of cards the person saw (for example a change log) or drop the gone variant and keep only vanished, with a service test
+- [ ] 21.12. Lane check returns ok always · The check that refuses a lane steps point at always returns ok (null object); implement once lanes exist as a shared type and the workflow module can be read
+- [ ] 21.12. Lane name as text object · The lane name is one checked text until text objects exist; make it a text object
+- [ ] 21.12. Lane object for boards with its own settings · a lane is a board object (name as text object, order, membership kind manual or by-field), with lane.add, rename, move and remove; remove is refused while steps point to it
+- [ ] 21.12. lane settings and lane references (LN-2 to LN-4) · Still to build: lane settings profile (colour, factor, default value kind) through generic settings.set, a step.lane reference, a factor in time bars; plus fs-tasks forms and swimlane data
+- [ ] 21.12. Lane settings profile and generic settings command for lanes · colour name and working factor live in a lane profile changed through the generic settings command; a generic "any object" target may be missing in the settings module and would be a card there
+- [ ] 21.12. Lane steps 3 and 4 wait for an interfaces type · the board's LaneRef type goes into the interfaces board contract additively after the 0.7.0 tag; nothing may land on interfaces before that
+- [ ] 21.12. lanes through the form door for now · Decision: lanes are managed through the form door now; an additive board.capnp lane read comes only when a second module needs lanes (decision needed)
+- [ ] 21.12. Leftover check before board work (work package B-0) · check git status and unreviewed branches in the tasks, planning and components repos, then a short report
+- [ ] 21.12. Legacy connector extends existing board connector · The legacy connector and anchor extend the board's existing connector, there is no second connector kind
+- [ ] 21.12. Locks and ownership of board objects · Locks and ownership of board objects, decided by the door; undo comes from the object model (decision needed)
+- [ ] 21.12. Made-up board id and projection read · LaneColumns calls the board lanes with a made-up board id; membership reads the projection layout from outside its own type; pass the real id and let membership tell its shown values
+- [ ] 21.12. Module board conversion: blueprint and forms description with zero handcode · Part of the board conversion
+- [ ] 21.12. Move hard-coded permission levels to profiles · OWNER, OWNER_BOT and STRANGER in rules.rs must come from a permit profile of the settings module
+- [ ] 21.12. Move the geometry copy to the shared types crate · Point and Extent are local copies; move to fs-types after 0.7.0, then delete the copy
+- [ ] 21.12. Pages are a new board concept · The board has no pages yet; a page concept is a new board decision, to be made at the board module (decision needed)
+- [ ] 21.12. Person-level list of cards on a board · A list of the cards on a board that a person may see, so that "hidden" can be told from "gone" exactly; until then an unseen card reads as gone without an id
+- [ ] 21.12. Planning copies and board copies of kit helpers · duplicates of the board service helpers listed with the shared kit
+- [ ] 21.12. Release the board module · Nothing is released; the README says the MSI is not proven for this module
+- [ ] 21.12. Rights for placement and connectors · Free placement and connector changes use the existing board write right; no new right or rule path
+- [ ] 21.12. Rights review B6-S1 to S6: rename the Profile type in rules.rs to Grant (not in the profile store); contract door must not go through Guarded before the second PR bundle; S3 to S6 in the review file
+- [ ] 21.12. Serve board form through lane column source · The lane column source is built and tested but not wired into the board form yet
+- [ ] 21.12. Typed place argument with shared geometry · Free placement uses the same exact geometry value objects as the drawing module, moved to one shared home; order key for z, not a number
+- [ ] 21.12. Work order WO-2 waits · starts only after the review row of work order WO-1
