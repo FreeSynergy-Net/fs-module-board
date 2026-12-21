@@ -86,3 +86,11 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] 21.12. Serve board form through lane column source · The lane column source is built and tested but not wired into the board form yet
 - [ ] 21.12. Typed place argument with shared geometry · Free placement uses the same exact geometry value objects as the drawing module, moved to one shared home; order key for z, not a number
 - [ ] 21.12. Work order WO-2 waits · starts only after the review row of work order WO-1
+- [ ] 21.12. Board as its own module · a stored arrangement of objects of any kind that holds references only; work packages B-0 to B-10 exist: standard research, second reading, then the contract; security: read cards with the context of the asker, bots only get references (started)
+- [ ] 21.12. Board levels as profiles, not an enum · if the board has levels of anything, they are profiles
+- [ ] 21.12. Board package and namespace conflict · the name "board" clashes; the board component moves to kanban after the tag
+- [ ] 21.12. Four clippy pedantic errors in the board branch · in files the settings work did not touch
+- [ ] 21.12. Land placement kinds · placement trait with kinds ColumnRank and Free, connectors, place.set and read scopes sit on unmerged branches; nothing landed (started)
+- [ ] 21.12. Lane follow-ups · a lane argument on card.move; drop or mark the Boards.editLanes call label (no such method); add by field later and by condition via ConditionSpec; translate the 16 English-worded ids in de.mf2
+- [ ] 21.12. Swimlanes shows no lanes and no "not yet done" tooltip · lanes come with cards 1.4.0
+- [ ] 21.12. Whiteboard as a placement kind of the board module · decide whether free 2D placement is a placement kind of the board or a separate drawing kind; the lean is yes (decision needed)
