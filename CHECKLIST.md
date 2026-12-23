@@ -49,7 +49,7 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] 21.12. Board rights and kinds (family F9) · the command object names its right; the owner declares words and columns
 - [ ] 21.12. Board status words declared by the owning module · a table of status words per kind; each kind declares its words in its own catalog
 - [ ] 21.12. Board: assignee lanes named by id, name from module person · Before first tag: assignee lanes are named by id; the name must come from module person
-- [ ] 21.12. Board: pass serving.underway into the core · Pass serving.underway into the core (API break: stop_self, run_to_end and finish_underway are gone); planning does it in linked stage 7
+- [ ] 21.12. Board: pass serving.underway into the core · Pass serving.underway into the core (API break: stop_self, run_to_end and finish_underway are gone); planning does it in linked stage 7 Verified 24.12.: `core.rs:43` holds `underway`, but `boards.rs:110,147` and `commands_place.rs:77` still call `run_to_end`, so the API break is not taken yet.
 - [ ] 21.12. Board: saved lanes with field visible only to those who may see the field · Before the first tag: saved lanes of an axis with a field (assignee) are visible only to the person who may see the field
 - [ ] 21.12. Board: STATE_WORDS from the card source object · Before first tag, before a second card kind: STATE_WORDS comes from the card source object, not a table
 - [ ] 21.12. Board: test bot of owner on lanes:state and lanes:assignee · Before first tag: test that the bot of the owner works on lanes:state and lanes:assignee
@@ -86,3 +86,7 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] 21.12. Serve board form through lane column source · The lane column source is built and tested but not wired into the board form yet
 - [ ] 21.12. Typed place argument with shared geometry · Free placement uses the same exact geometry value objects as the drawing module, moved to one shared home; order key for z, not a number
 - [ ] 21.12. Work order WO-2 waits · starts only after the review row of work order WO-1
+
+## Cards taken over from the old central list (audit 23.12.2026, triaged by c2; DONE cards were dropped, unverified judgments stay open)
+- [ ] 24.12. Drags through the service log no line per `card.move` (verified 24.12.: `commands_card.rs:72` answers `card-moved` and nothing is logged): add one log line per command when the module has a log.
+- [ ] 24.12. A short "#n" identifier per card from a counter per board (verified 24.12.: no counter in the board crates; a new feature, not a fix).
