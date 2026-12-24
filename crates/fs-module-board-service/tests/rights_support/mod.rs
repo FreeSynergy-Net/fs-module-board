@@ -199,6 +199,15 @@ pub async fn revert(seat: &Seat, change: &[u8; 16]) -> Result<(), String> {
 
 /// `card.move` with the expectation of the first revision: the paths of the conflict.
 pub async fn stale_move(seat: &Seat, card: &str) -> Vec<String> {
+    stale_move_fields(seat, card)
+        .await
+        .into_iter()
+        .map(|(path, _, _)| path)
+        .collect()
+}
+
+/// The same conflict, each field as (path, current value, mine): the answer of a refused write names WHERE, never what.
+pub async fn stale_move_fields(seat: &Seat, card: &str) -> Vec<(String, String, String)> {
     let mut request = seat.form.invoke_if_request();
     {
         let mut p = request.get();
@@ -219,6 +228,13 @@ pub async fn stale_move(seat: &Seat, card: &str) -> Vec<String> {
     let fields = a.get_conflict().unwrap().get_fields().unwrap();
     fields
         .iter()
-        .map(|f| f.get_path().unwrap().to_string().unwrap())
+        .map(|f| {
+            let text = |t: capnp::text::Reader<'_>| t.to_string().unwrap();
+            (
+                text(f.get_path().unwrap()),
+                text(f.get_current().unwrap()),
+                text(f.get_mine().unwrap()),
+            )
+        })
         .collect()
 }

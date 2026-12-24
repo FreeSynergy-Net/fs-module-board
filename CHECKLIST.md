@@ -22,9 +22,7 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] 21.12. B6-K1: keyword sheet over dispatch bus · Keyword sheet over the dispatch bus, once board reaches planning there
 - [ ] 21.12. B6-K2: hand-placed card without keyword · A card placed by hand stays without keyword; card.move asks without filter; decide together with Q2 (decision needed)
 - [ ] 21.12. B6-K3: combinators with the second sheet · Combinators only with the second sheet
-- [ ] 21.12. B6-S10: write answer must not carry data without form.read · Must be fixed before bots get a write right: no data in the write answer without form.read
 - [ ] 21.12. B6-S11: owner's bot refused with "not-owner" · The owner's bot is refused with not-owner; one word for "not a person" across the modules (person uses not-a-person), at next touch of rules.rs
-- [ ] 21.12. B6-S12: guarded core test on what the owner's bot sees · guarded_core.rs asserts what the owner's bot sees on page; together with S10
 - [ ] 21.12. B6-S8: renaming uses column.limit · Renaming runs through column.limit; own command key when the form gets one
 - [ ] 21.12. B6-S9: contract comment board.open wrong · Fix the contract comment of board.open (reading is form.read) at the next touch of the board contract
 - [ ] 21.12. Board 0.7.0 adoption head · check the StepPointer gate on the board 0.7.0 adoption head
@@ -82,7 +80,7 @@ Prepared with the help of an AI assistant (Claude).
 - [ ] 21.12. Planning copies and board copies of kit helpers · duplicates of the board service helpers listed with the shared kit
 - [ ] 21.12. Release the board module · Nothing is released; the README says the MSI is not proven for this module
 - [ ] 21.12. Rights for placement and connectors · Free placement and connector changes use the existing board write right; no new right or rule path
-- [ ] 21.12. Rights review B6-S1 to S6: rename the Profile type in rules.rs to Grant (not in the profile store); contract door must not go through Guarded before the second PR bundle; S3 to S6 in the review file
+- [ ] 21.12. Rights review B6-S1 to S6: contract door must not go through Guarded before the second PR bundle; S3 to S6 in the review file
 - [ ] 21.12. Serve board form through lane column source · The lane column source is built and tested but not wired into the board form yet
 - [ ] 21.12. Typed place argument with shared geometry · Free placement uses the same exact geometry value objects as the drawing module, moved to one shared home; order key for z, not a number
 - [ ] 21.12. Work order WO-2 waits · starts only after the review row of work order WO-1

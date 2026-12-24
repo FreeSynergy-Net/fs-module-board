@@ -49,18 +49,18 @@ pub(crate) enum Act {
 }
 
 /// What one sort of asker may do.
-struct Profile {
+struct Grant {
     may: &'static [Act],
 }
 
 /// The owner of the store, as a person.
-const OWNER: Profile = Profile {
+const OWNER: Grant = Grant {
     may: &[Act::See, Act::Fields, Act::Edit, Act::Move, Act::Remove],
 };
 /// A bot or a run that acts for the owner.
-const OWNER_BOT: Profile = Profile { may: &[Act::See] };
+const OWNER_BOT: Grant = Grant { may: &[Act::See] };
 /// Anybody else.
-const STRANGER: Profile = Profile { may: &[] };
+const STRANGER: Grant = Grant { may: &[] };
 
 /// The key of the command that places a card (contract `board`, command `place.set`).
 pub(crate) const PLACE_SET: &str = "board.place.set";
@@ -95,7 +95,7 @@ impl BoardRules {
         Self { owner }
     }
 
-    fn profile(&self, who: &Context) -> &'static Profile {
+    fn grant_of(&self, who: &Context) -> &'static Grant {
         if who.person() != &self.owner {
             return &STRANGER;
         }
@@ -104,7 +104,7 @@ impl BoardRules {
     }
 
     pub(crate) fn allows(&self, who: &Context, act: Act) -> bool {
-        self.profile(who).may.contains(&act)
+        self.grant_of(who).may.contains(&act)
     }
 }
 

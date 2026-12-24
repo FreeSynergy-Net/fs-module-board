@@ -198,3 +198,24 @@ fn a_move_an_undo_and_a_clash_leave_a_hidden_card_alone_and_unnamed() {
         assert!(cards.contains(&"b".to_owned()), "{cards:?}");
     });
 }
+
+/// A refused write names the paths that moved and never a value: neither the current one nor the one the asker sent (review B6-S10;
+/// the answer of a write carries no data a reader of the form would have to be allowed to see).
+#[test]
+fn the_clash_of_a_write_names_where_and_never_what() {
+    run(async |world| {
+        let owner = world.owner().await;
+        let args = [("board", "work"), ("column", "doing")];
+        let moved = common::invoke(&owner.form, "card.move", "c", &args).await;
+        assert_eq!(moved.as_deref(), Ok("c"));
+        let fields = rights_support::stale_move_fields(&owner, "c").await;
+        assert!(!fields.is_empty(), "the stale move is a clash");
+        for (path, current, mine) in fields {
+            assert!(current.is_empty(), "{path}: the current value is not sent");
+            assert!(
+                mine.is_empty(),
+                "{path}: the asker's value is not sent back"
+            );
+        }
+    });
+}
